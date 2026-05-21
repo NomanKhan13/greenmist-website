@@ -10,12 +10,11 @@ const SUPABASE_BASE_IMG_URL = process.env.NEXT_PUBLIC_SUPABASE_BASE_IMG_URL;
 export default function PropertyCard({
   property,
   index,
-  isAvailable = true,
+
   queryString,
 }: {
   property: PropertyProps;
   index: number;
-  isAvailable: boolean;
   queryString: string;
 }) {
   const isEven = index % 2 === 0;
@@ -34,6 +33,7 @@ export default function PropertyCard({
   };
 
   const href = `/stays/${property.slug}${queryString ? `?${queryString}` : ""}`;
+  const isAvailable = property.roomTypesAvailable > 0;
 
   return (
     <div
@@ -82,7 +82,7 @@ export default function PropertyCard({
             {`What's special?`}
           </p>
           <div className="grid grid-cols-2 sm:flex flex-wrap gap-x-3 gap-y-2 text-sm text-muted-foreground/80 leading-relaxed border-t border-border/50 pt-4 mb-8">
-            {property.highlights.map((highlight, idx) => (
+            {property.highlights.map((highlight) => (
               <div key={highlight} className="flex items-center">
                 <span className="text-border mr-3">•</span>
                 <span>{highlight}</span>
@@ -106,7 +106,11 @@ export default function PropertyCard({
             className="group/cta bg-foreground/85 text-background p-6 hover:bg-primary hover:text-primary-foreground transition-all duration-300"
           >
             <Link href={href}>
-              <span>{!isAvailable ? "Not Available" : "View Rooms"}</span>
+              <span>
+                {!isAvailable
+                  ? "Not Available"
+                  : `${property.roomTypesAvailable} Rooms Available`}
+              </span>
               <HugeiconsIcon
                 icon={ArrowUpRight}
                 size={16}

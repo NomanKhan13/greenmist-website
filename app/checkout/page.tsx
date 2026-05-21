@@ -2,11 +2,7 @@
 
 import { redirect } from "next/navigation";
 import CheckoutPage from "../_components/checkout/checkout";
-import {
-  checkAvailabilityByProperty,
-  getAddOns,
-  getCheckoutRoom,
-} from "../_lib/data-service";
+import { getAddOns, getCheckoutRoom } from "../_lib/data-service";
 import { getValidDates } from "../_utils/validation";
 import { format } from "date-fns";
 import { AddOnProps } from "../_components/booking-drawer/booking-drawer";

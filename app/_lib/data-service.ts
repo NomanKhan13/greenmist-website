@@ -11,6 +11,21 @@ export async function getProperties() {
   return properties;
 }
 
+export async function getProperties2(checkIn: string, checkOut: string) {
+  const { data, error } = await supabase.rpc("get_available_properties", {
+    p_check_in: checkIn,
+    p_check_out: checkOut,
+  });
+
+  if (error) {
+    console.error("Error fetching properties:", error);
+    return [];
+  }
+  console.log("Properties", data);
+
+  return data;
+}
+
 export async function getPropertyDetails(propertySlug: string) {
   const { data: propertyDetails, error } = await supabase
     .from("properties")
@@ -116,19 +131,6 @@ export async function checkAvailabilityByProperty(
   targetRoomId?: string | null,
   targetRoomSlug?: string | null,
 ) {
-  /**
-   * There should be an adult per 2 children rule.
-   * eg - 1 adult can accompany 2 children, 2 adults can accompany 4 children, 5 adults can accompany 10 children etc.
-   * So, if the number of children exceeds twice the number of adults, we should throw an error.
-   */
-
-  // const { data: availability, error } = await supabase.rpc("available_rooms", {
-  //   check_in_date: checkIn,
-  //   check_out_date: checkOut,
-  //   guest_count: Number(guests.adults) + Number(guests.children),
-  //   target_property_slug: propertySlug,
-  //   target_room_type_id: targetRoomId ?? null,
-  // });
   const { data: availability, error } = await supabase.rpc("available_rooms2", {
     check_in_date: checkIn,
     check_out_date: checkOut,
@@ -163,12 +165,6 @@ export async function getCheckoutRoom(
 
   return data;
 }
-
-export async function getProperties2(
-  checkIn: Date,
-  checkOut: Date,
-  propertySlug: string,
-) {}
 
 export async function createBooking(bookingData: ReservationData) {
   const { data: booking, error } = await supabase

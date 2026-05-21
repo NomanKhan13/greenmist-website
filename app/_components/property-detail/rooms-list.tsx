@@ -1,8 +1,4 @@
-import {
-  checkAvailabilityByProperty,
-  getAddOns,
-  getRoomTypes2,
-} from "@/app/_lib/data-service";
+import { getAddOns, getRoomTypes2 } from "@/app/_lib/data-service";
 import RoomCard from "./room-card";
 import BookingSheet from "../booking-drawer/booking-drawer";
 import { BookingBar } from "../booking-bar";

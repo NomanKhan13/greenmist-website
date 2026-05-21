@@ -1,10 +1,6 @@
-import {
-  checkAvailabilityByProperty,
-  getProperties,
-} from "@/app/_lib/data-service";
+import { getProperties2 } from "@/app/_lib/data-service";
 import PropertyCard from "./property-card";
 import { StayOptionsBookingProps } from "@/app/stays/page";
-import { RoomDetails } from "../property-detail/rooms-list";
 import { format } from "date-fns";
 
 export type PropertyProps = {
@@ -18,26 +14,18 @@ export type PropertyProps = {
   highlights: string[];
   startsFrom: number;
   title: string;
+  roomTypesAvailable: number;
 };
 
 async function PropertyGrid({ data }: { data: StayOptionsBookingProps }) {
-  const [properties, availability] = await Promise.all([
-    getProperties(),
-    checkAvailabilityByProperty(data.checkIn, data.checkOut, {
-      adults: data.adults,
-      children: data.kids,
-    }),
-  ]);
+  const formattedCheckIn = format(data.checkIn, "yyyy-MM-dd");
+  const formattedCheckOut = format(data.checkOut, "yyyy-MM-dd");
 
-  const availabileProperties = new Set(
-    availability
-      .filter((a: RoomDetails) => a.is_available)
-      .map((a: RoomDetails) => a.property_slug),
-  );
+  const properties = await getProperties2(formattedCheckIn, formattedCheckOut);
 
   const params = new URLSearchParams({
-    checkIn: format(data.checkIn, "yyyy-MM-dd"),
-    checkOut: format(data.checkOut, "yyyy-MM-dd"),
+    checkIn: formattedCheckIn,
+    checkOut: formattedCheckOut,
     adults: String(data.adults),
     kids: String(data.kids),
   });
@@ -48,13 +36,11 @@ async function PropertyGrid({ data }: { data: StayOptionsBookingProps }) {
     <section className="pt-10 md:pt-16">
       <div className="grid">
         {properties.map((property: PropertyProps, idx: number) => {
-          const isAvailable = availabileProperties.has(property.slug);
           return (
             <PropertyCard
               key={property.id}
               property={property}
               index={idx}
-              isAvailable={isAvailable}
               queryString={queryString}
             />
           );
