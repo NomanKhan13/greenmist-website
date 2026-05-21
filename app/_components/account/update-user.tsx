@@ -14,34 +14,37 @@ export default function UpdateUser({
   const [state, formAction, isPending] = useActionState(handleUpdate, null);
 
   return (
-    <form className="space-y-6 mb-12" action={formAction}>
+    <form className="space-y-8" action={formAction}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <FormField
           name="fullName"
-          label="First Name"
+          label="Full Name"
           type="text"
           defaultValue={fullName}
-          placeholder="John"
+          placeholder="John Doe"
         />
 
         <FormField
           name="email"
-          label="Email"
+          label="Email Address"
           type="email"
           defaultValue={email}
-          placeholder="John@gmail.com"
+          placeholder="john@example.com"
         />
       </div>
+
+      {/* Premium button styling */}
       <Button
         variant="secondary"
         type="submit"
         disabled={isPending}
-        className="cursor-pointer p-6"
+        className="h-12 px-8 rounded-lg text-sm font-medium tracking-wide transition-all"
       >
-        Save Changes
+        {isPending ? "Saving..." : "Save Changes"}
       </Button>
+
       {state?.error && (
-        <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-center">
+        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-left">
           <p className="text-sm font-medium text-destructive">{state.error}</p>
         </div>
       )}

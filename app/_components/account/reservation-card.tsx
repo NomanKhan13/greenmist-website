@@ -5,7 +5,6 @@ import { ArrowUpRight } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { format, isToday, isTomorrow, isPast, isFuture } from "date-fns";
 import Link from "next/link";
-import { UpdateReservation } from "./update-reservation";
 import { usePathname, useSearchParams } from "next/navigation";
 
 function checkBookingStatus(check_in: string) {
@@ -33,6 +32,7 @@ export default function ReservationCard({
 }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+
   function handleUpdate(booking_code: string) {
     const newParams = new URLSearchParams(searchParams.toString());
     newParams.set("update", booking_code);
@@ -49,15 +49,13 @@ export default function ReservationCard({
   return (
     <div
       key={reservation.id}
-      // 1. ADDED 'relative' to the main card container
-      className="relative border-border/40 bg-secondary dark:bg-card/60 hover:border-border/80 rounded-2xl p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-colors"
+      className="relative bg-transparent border border-border/50 hover:border-foreground/30 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-all duration-300"
     >
-      {/* 2. MOVED THE LINK OUT, ADDED 'absolute top-6 right-6' */}
       <Link
         href={`/booking-success/${reservation.booking_code}`}
-        className="absolute top-6 right-6 group text-xs md:text-sm text-muted-foreground hover:text-foreground transition-colors flex gap-1 items-center"
+        className="absolute top-6 right-6 lg:top-8 lg:right-8 group text-xs text-muted-foreground hover:text-foreground transition-colors flex gap-1 items-center uppercase tracking-widest font-semibold"
       >
-        <span className="">View Details</span>
+        <span>Details</span>
         <HugeiconsIcon
           icon={ArrowUpRight}
           size={14}
@@ -67,47 +65,53 @@ export default function ReservationCard({
         />
       </Link>
 
-      <div className="flex flex-col gap-2 w-full lg:w-auto flex-1">
-        {/* Status is now on its own, no longer fighting with the link */}
-        <p className="text-primary text-xs font-semibold tracking-wider uppercase mt-1 md:mt-0">
+      <div className="flex flex-col gap-2 w-full lg:w-auto flex-1 pr-24 lg:pr-0">
+        {/* Editorial status label */}
+        <p className="text-[11px] text-primary/90 font-semibold tracking-[0.2em] uppercase mt-1 md:mt-0">
           {bookingStatus}
         </p>
 
         <div>
-          {/* Replace the old h4 with this clean version */}
-          <h4 className="text-xl font-serif mb-1">
+          <h4 className="text-xl lg:text-2xl font-serif mb-1.5 text-foreground">
             {Array.isArray(reservation?.properties)
               ? reservation?.properties[0]?.name
               : reservation?.properties?.name || "Unknown Retreat"}
           </h4>
-          <p className="text-muted-foreground text-sm">
-            {format(new Date(reservation.check_in), "MMM do yyyy")} —{" "}
-            {format(new Date(reservation.check_out), "MMM do yyyy")}
+          <p className="text-muted-foreground text-sm tracking-wide">
+            {format(new Date(reservation.check_in), "MMM do, yyyy")} —{" "}
+            {format(new Date(reservation.check_out), "MMM do, yyyy")}
           </p>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex w-full sm:w-auto gap-4 self-end mt-2 lg:mt-0">
+      {/* Standardized, Premium Action Buttons */}
+      <div className="flex w-full sm:w-auto gap-3 self-end mt-4 lg:mt-0">
         {isBookingPast ? (
-          <Button variant="secondary" className="w-full lg:w-auto" asChild>
+          <Button
+            variant="secondary"
+            className="w-full lg:w-auto h-10 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
+            asChild
+          >
             <Link href={`/stays/${bookAgainUrl}`}>Book Again</Link>
           </Button>
         ) : (
           <>
+            {/* Minimalist Destructive Button */}
             <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => handleUpdate(reservation.booking_code)}
-            >
-              Update
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1"
+              variant="ghost"
+              className="flex-1 lg:flex-none h-10 px-6 rounded-lg text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
               onClick={() => onDelete(reservation.id)}
             >
               Cancel
+            </Button>
+
+            {/* Primary Action Button (Matches the Profile page's "Save Changes") */}
+            <Button
+              variant="secondary"
+              className="flex-1 lg:flex-none h-10 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
+              onClick={() => handleUpdate(reservation.booking_code)}
+            >
+              Update
             </Button>
           </>
         )}

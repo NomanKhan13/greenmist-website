@@ -16,21 +16,26 @@ export default async function AccountSettings() {
 
   const fullName = profile?.full_name || user?.user_metadata?.full_name || "";
   const email = user?.user_metadata?.email;
-  console.log("User Profile:", { fullName, email });
+
   return (
     <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-8 duration-700">
-      <h3 className="text-3xl font-serif mb-2">Personal Details</h3>
-      <p className="text-muted-foreground mb-8 text-sm">
+      {/* Personal Details Section */}
+      <h3 className="text-3xl font-serif mb-2 text-foreground">
+        Personal Details
+      </h3>
+      <p className="text-muted-foreground mb-10 text-sm tracking-wide">
         Update your information and secure your account.
       </p>
 
       <UpdateUser fullName={fullName} email={email} />
 
-      {/* Password Form */}
-      <h4 className="text-xl font-serif mb-6 pt-6 border-t border-border">
-        Change Password
-      </h4>
-      <UpdatePassword />
+      {/* Password Section - Increased pt and mt for generous breathing room */}
+      <div className="pt-12 mt-12 border-t border-border/30">
+        <h4 className="text-2xl font-serif mb-8 text-foreground">
+          Change Password
+        </h4>
+        <UpdatePassword />
+      </div>
     </div>
   );
 }

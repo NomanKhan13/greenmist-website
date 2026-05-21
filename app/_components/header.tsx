@@ -52,12 +52,9 @@ export default function Header() {
 
         <div className="flex items-center gap-4">
           <Button
-            variant={makeBgTransparent ? "outline" : "secondary"} // Changes button style based on background
+            variant="outline"
             size="sm"
-            className={`hidden sm:flex cursor-pointer ${
-              !makeBgTransparent &&
-              "bg-white/10 hover:bg-white/20 text-white border-none"
-            }`}
+            className="hidden sm:flex cursor-pointer"
             asChild
           >
             <Link href="/account">
@@ -66,7 +63,6 @@ export default function Header() {
                 size={16}
                 color="currentColor"
                 strokeWidth={1.5}
-                className="group-hover:translate-x-1 transition"
               />
               <span>Account</span>
             </Link>

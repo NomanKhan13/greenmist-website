@@ -2,11 +2,10 @@ import ReservationsList from "@/app/_components/account/reservations-list";
 import { UpdateReservation } from "@/app/_components/account/update-reservation";
 import { createClient } from "@/app/_lib/supabase-server";
 
-// Drop this right below your imports
 export type ReservationProp = {
   id: string;
   booking_code: string;
-  status: string; // e.g., 'UNCONFIRMED', 'CONFIRMED'
+  status: string;
   check_in: string;
   check_out: string;
   numAdults: number;
@@ -14,10 +13,7 @@ export type ReservationProp = {
   roomsCount: number;
   add_ons: { id: string; isDailyPricing: boolean; price: number }[];
   properties:
-    | {
-        name: string;
-        slug: string;
-      }
+    | { name: string; slug: string }
     | { name: string; slug: string }[]
     | null;
   roomType:
@@ -36,7 +32,6 @@ export type ReservationProp = {
         maxKids: number;
       }[]
     | null;
-  // Note: We include the array option because Supabase sometimes infers joins as arrays depending on your foreign key setup!
 };
 
 export default async function MyReservations() {
@@ -76,13 +71,15 @@ export default async function MyReservations() {
     await getAddOns(),
   ]);
 
-  // Cast the data so TypeScript knows exactly what it is
   const reservations = bookingsData as ReservationProp[] | null;
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
-      <h3 className="text-3xl font-serif mb-2">Your Reservations</h3>
-      <p className="text-muted-foreground mb-8 text-sm">
+      {/* Matched header typography to the profile settings page */}
+      <h3 className="text-3xl font-serif mb-2 text-foreground">
+        Your Reservations
+      </h3>
+      <p className="text-muted-foreground mb-10 text-sm tracking-wide">
         Manage your retreats.
       </p>
 
