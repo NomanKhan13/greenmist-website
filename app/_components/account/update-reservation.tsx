@@ -53,6 +53,7 @@ import { existingBookedRooms } from "@/app/_lib/data-service";
 import { distributeGuestsInRooms } from "@/app/checkout/page";
 import { AddOnProps } from "../booking-drawer/booking-drawer";
 import { updateReservation } from "@/app/_lib/booking-actions";
+import clsx from "clsx";
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -88,14 +89,18 @@ export function UpdateReservation({
 
   return (
     <Sheet open={isOpen} onOpenChange={handleClose}>
-      <SheetContent>
+      <SheetContent side="right" className="pt-2">
         <SheetHeader>
-          <SheetTitle className="text-2xl mt-6">Modify Reservation</SheetTitle>
-          <SheetDescription>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground  mb-1">
+            Manage Retreat
+          </span>
+          <SheetTitle className="text-2xl md:text-3xl font-serif text-foreground">
+            Modify Reservation
+          </SheetTitle>
+          <SheetDescription className="text-muted-foreground">
             Adjust your dates, guest count, or add experiences to your retreat.
           </SheetDescription>
         </SheetHeader>
-
         {!reservationToUpdate ? (
           <div className="py-10">
             <p className="text-center text-muted-foreground">
@@ -114,7 +119,6 @@ export function UpdateReservation({
     </Sheet>
   );
 }
-
 function SummaryRow({
   icon,
   label,
@@ -125,19 +129,14 @@ function SummaryRow({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex justify-between items-start">
-      <div className="flex items-center gap-2 text-muted-foreground shrink-0">
-        <HugeiconsIcon
-          icon={icon}
-          size={16}
-          color="currentColor"
-          strokeWidth={1.5}
-        />
-        <span className="text-sm font-medium">{label}</span>
+    <div className="flex justify-between items-center">
+      <div className="flex items-center gap-2.5 text-muted-foreground shrink-0">
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+        <span className="text-xs uppercase tracking-wider font-semibold">
+          {label}
+        </span>
       </div>
-      <div className="text-foreground font-medium text-sm text-right">
-        {value}
-      </div>
+      <div className="text-right">{value}</div>
     </div>
   );
 }
@@ -153,15 +152,17 @@ const PriceRow = ({
   isPlus?: boolean;
   subtext?: string;
 }) => (
-  <div
-    className={`flex justify-between items-center ${isPlus ? "text-primary" : "text-muted-foreground"}`}
-  >
+  <div className="flex justify-between items-start text-foreground">
     <div className="flex flex-col">
-      <span>{label}</span>
-      {subtext && <span className="text-[10px] opacity-70">{subtext}</span>}
+      <span className="text-sm text-muted-foreground font-medium">{label}</span>
+      {subtext && (
+        <span className="text-[10px] uppercase tracking-widest mt-1 opacity-70 text-muted-foreground">
+          {subtext}
+        </span>
+      )}
     </div>
-    <span className="text-foreground font-medium">
-      {isPlus ? "+" : ""} {value}
+    <span className="text-foreground font-medium text-sm">
+      {isPlus ? "+ " : ""} {value}
     </span>
   </div>
 );
@@ -361,252 +362,289 @@ function ReservationEditor({
 
   return (
     <>
-      <ScrollArea className="flex-1 h-96 px-4">
-        <div className="grid sm:grid-cols-2 gap-4 pb-4">
-          <div className="flex flex-col gap-2 p-3 rounded-lg border border-border/40 bg-card/50">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-in
-            </Label>
-            <Popover open={openFrom} onOpenChange={setOpenFrom}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="p-0 h-auto font-medium justify-between hover:bg-transparent text-left"
-                >
-                  {dateFrom ? format(dateFrom, "MMM dd, yyyy") : "Select date"}
-                  <HugeiconsIcon
-                    icon={ChevronDown}
-                    size={16}
-                    className="text-muted-foreground"
-                  />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={dateFrom}
-                  disabled={{ before: today }}
-                  onSelect={(date) => {
-                    setDateFrom(date);
-                    setOpenFrom(false);
-                    setOpenTo(true);
-                    setAvailabilityStatus("idle"); // MENTOR NOTE: Reset status on change
-                  }}
+      <ScrollArea className="flex-1 h-96">
+        <div className="space-y-8 p-6">
+          {/* DATES & GUESTS SELECTION */}
+          <div>
+            <div className="grid sm:grid-cols-2 gap-4 pb-4">
+              <div className="flex flex-col gap-2 p-2 rounded-lg border border-muted-foreground/20 dark:border-border/60 bg-card/50">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-in
+                </Label>
+                <Popover open={openFrom} onOpenChange={setOpenFrom}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="py-1 px-2 h-auto font-medium justify-between hover:bg-stone-200/75 dark:hover:bg-muted text-left"
+                    >
+                      {dateFrom
+                        ? format(dateFrom, "MMM dd, yyyy")
+                        : "Select date"}
+                      <HugeiconsIcon
+                        icon={ChevronDown}
+                        size={16}
+                        className="text-muted-foreground"
+                      />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={dateFrom}
+                      disabled={{ before: today }}
+                      onSelect={(date) => {
+                        setDateFrom(date);
+                        setOpenFrom(false);
+                        setOpenTo(true);
+                        setAvailabilityStatus("idle");
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="flex flex-col gap-2 p-2 rounded-lg border border-muted-foreground/20 dark:border-border/60 bg-card/50">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-out
+                </Label>
+                <Popover open={openTo} onOpenChange={setOpenTo}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="h-auto font-medium justify-between hover:bg-stone-200/75 dark:hover:bg-muted py-1 px-2 text-left"
+                    >
+                      {dateTo ? format(dateTo, "MMM dd, yyyy") : "Select date"}
+                      <HugeiconsIcon
+                        icon={ChevronDown}
+                        size={16}
+                        className="text-muted-foreground"
+                      />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={dateTo}
+                      disabled={
+                        dateFrom ? { before: dateFrom } : { before: today }
+                      }
+                      onSelect={(date) => {
+                        setDateTo(date);
+                        setOpenTo(false);
+                        setAvailabilityStatus("idle");
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+
+            <GuestSelector
+              guestCount={guestCount}
+              updateGuestCount={updateGuestCount}
+            />
+
+            <Button
+              variant="outline"
+              className="w-full h-12 rounded-lg mt-6 font-medium"
+              onClick={handleCheckAvailability}
+              disabled={isChecking || !dateFrom || !dateTo || !hasModifications}
+            >
+              {isChecking ? "Checking Availability..." : "Check Availability"}
+            </Button>
+
+            {availabilityStatus === "success" && hasModifications && (
+              <p className="text-primary text-sm font-medium mx-2 mt-4 flex items-center gap-1.5">
+                Great news! Your new dates are available.
+                <HugeiconsIcon
+                  icon={PartyPopper}
+                  size={16}
+                  className="inline-block"
                 />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="flex flex-col gap-2 p-3 rounded-lg border border-border/40 bg-card/50">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-out
-            </Label>
-            <Popover open={openTo} onOpenChange={setOpenTo}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="p-0 h-auto font-medium justify-between hover:bg-transparent text-left"
-                >
-                  {dateTo ? format(dateTo, "MMM dd, yyyy") : "Select date"}
-                  <HugeiconsIcon
-                    icon={ChevronDown}
-                    size={16}
-                    className="text-muted-foreground"
-                  />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={dateTo}
-                  disabled={dateFrom ? { before: dateFrom } : { before: today }}
-                  onSelect={(date) => {
-                    setDateTo(date);
-                    setOpenTo(false);
-                    setAvailabilityStatus("idle"); // MENTOR NOTE: Reset status on change
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        <GuestSelector
-          guestCount={guestCount}
-          updateGuestCount={updateGuestCount}
-        />
-
-        <Button
-          variant="outline"
-          className="w-full mt-6"
-          onClick={handleCheckAvailability}
-          disabled={isChecking || !dateFrom || !dateTo || !hasModifications}
-        >
-          {isChecking ? "Checking Availability..." : "Check Availability"}
-        </Button>
-
-        {/* MENTOR NOTE: Explicit UI for our new state machine */}
-        {availabilityStatus === "success" && hasModifications && (
-          <p className="text-primary text-sm font-medium mx-2 mt-4 flex items-center gap-1">
-            Great news! Your new dates are available.
-            <HugeiconsIcon
-              icon={PartyPopper}
-              size={16}
-              className="inline-block ml-1"
-            />
-          </p>
-        )}
-
-        {availabilityStatus === "error" && hasModifications && (
-          <p className="text-destructive text-sm font-medium mx-2 mt-4 flex items-center gap-1">
-            <HugeiconsIcon
-              icon={Alert01Icon}
-              size={16}
-              className="inline-block"
-            />
-            Sorry, these dates are unavailable for your group.
-          </p>
-        )}
-
-        <Separator className="my-4 opacity-75" />
-
-        <div className="flex flex-col gap-4">
-          <h4 className="font-serif text-lg">Enhance Your Stay</h4>
-          <FieldGroup>
-            {addOnsData.map((addOn) => (
-              <FieldLabel key={addOn.id}>
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id={`toggle-addon-${addOn.id}`}
-                    name={`toggle-addon-${addOn.id}`}
-                    checked={selectedAddons.some((a) => a.id === addOn.id)}
-                    onCheckedChange={(checked) =>
-                      handleAddonToggle(checked, addOn)
-                    }
-                  />
-                  <FieldContent>
-                    <FieldTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center w-full mb-2">
-                      <p>{addOn.name}</p>
-                      <p className="italic">
-                        <span> ₹{addOn.price}</span>
-                        <span className="text-muted-foreground text-xs ml-1">
-                          {addOn.isDailyPricing && "/night"}
-                        </span>
-                      </p>
-                    </FieldTitle>
-                    <FieldDescription>
-                      <span>{addOn.description}</span>
-                    </FieldDescription>
-                  </FieldContent>
-                </Field>
-              </FieldLabel>
-            ))}
-          </FieldGroup>
-        </div>
-
-        <div className="border-border/40 bg-secondary dark:bg-card/40 hover:border-border/80 rounded-xl p-2.5 sm:p-5 border space-y-4 mt-8">
-          <SummaryRow
-            icon={Calendar03Icon}
-            label="Dates"
-            value={
-              <span className="flex flex-col text-right leading-tight">
-                <span>
-                  {format(safeDateFrom, "MMM dd")} -{" "}
-                  {format(safeDateTo, "MMM dd, yyyy")}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  ({nights} Nights)
-                </span>
-              </span>
-            }
-          />
-          <SummaryRow
-            icon={UserGroupIcon}
-            label="Guests"
-            value={
-              <span className="flex flex-col text-right leading-tight">
-                <span>
-                  {`${guestCount.adults} Adults`}
-                  {guestCount.kids > 0 ? `, ${guestCount.kids} Kids` : ""}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  ({roomsRequired}{" "}
-                  {roomsRequired && roomsRequired > 1 ? "rooms" : "room"})
-                </span>
-              </span>
-            }
-          />
-          <SummaryRow
-            icon={Home04Icon}
-            label="Room"
-            value={roomName || "N/A"}
-          />
-        </div>
-
-        <div className="space-y-4 py-4 mt-4">
-          <h3 className="text-sm font-medium text-foreground">
-            Price Breakdown
-          </h3>
-          <div className="space-y-3 text-sm">
-            <PriceRow
-              label={`${roomPricePerNight ? formatCurrency(roomPricePerNight) : "N/A"} x ${nights} ${nights > 1 ? "nights" : "night"}`}
-              value={formatCurrency(roomTotal)}
-            />
-
-            {addonsTotal > 0 && (
-              <PriceRow
-                label="Selected Add-ons"
-                value={formatCurrency(addonsTotal)}
-                isPlus
-                subtext={
-                  selectedAddons.length > 0
-                    ? `${selectedAddons.length} items`
-                    : undefined
-                }
-              />
+              </p>
             )}
 
-            <PriceRow
-              label="Taxes & Fees (18%)"
-              value={formatCurrency(taxes)}
-            />
+            {availabilityStatus === "error" && hasModifications && (
+              <p className="text-destructive text-sm font-medium mx-2 mt-4 flex items-center gap-1.5">
+                <HugeiconsIcon
+                  icon={Alert01Icon}
+                  size={16}
+                  className="inline-block"
+                />
+                Sorry, these dates are unavailable for your group.
+              </p>
+            )}
+          </div>
 
-            <Separator className="bg-border my-2" />
+          <Separator className="bg-border/50" />
 
-            <div className="flex justify-between items-end pt-2">
-              <span className="text-foreground font-medium text-base">
-                Grand Total
-              </span>
-              <div className="text-right">
-                <span className="text-2xl font-serif text-foreground block leading-none">
-                  {formatCurrency(grandTotal)}
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                  Includes all taxes
-                </span>
+          {/* ADD-ONS SELECTION */}
+          {addOnsData.length > 0 && (
+            <div>
+              <h3 className="text-[11px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
+                Enhance Your Stay
+              </h3>
+
+              <div className="space-y-3">
+                {addOnsData.map((addOn) => {
+                  const isSelected = selectedAddons.some(
+                    (a) => a.id === addOn.id,
+                  );
+
+                  return (
+                    <label
+                      key={addOn.id}
+                      className={clsx(
+                        "cursor-pointer group flex items-start gap-4 p-4 rounded-xl border transition-all duration-300",
+                        isSelected
+                          ? "border-primary/50 bg-primary/10"
+                          : "bg-transparent border-muted-foreground/20 dark:border-border/60 hover:border-border/80 hover:bg-white/[0.02]",
+                      )}
+                    >
+                      <Checkbox
+                        id={`toggle-addon-${addOn.id}`}
+                        checked={isSelected}
+                        onCheckedChange={(checked) =>
+                          handleAddonToggle(checked, addOn)
+                        }
+                        className="mt-0.5 transition-all"
+                      />
+
+                      <div className="flex-1 min-w-0">
+                        <div className="grid grid-cols-[1fr_auto] gap-x-4 mb-1.5">
+                          <h4 className="text-[15px] leading-snug font-serif text-foreground wrap-break-words transition-colors group-hover:text-primary">
+                            {addOn.name}
+                          </h4>
+
+                          <div className="text-right">
+                            <span className="text-sm font-medium text-foreground">
+                              ₹{addOn.price.toLocaleString()}
+                            </span>
+                            {addOn.isDailyPricing && (
+                              <span className="text-[10.5px] text-muted-foreground uppercase tracking-[0.15em] ml-1.5">
+                                / night
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-muted-foreground leading-relaxed pr-2 sm:pr-8">
+                          {addOn.description}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TRIP SUMMARY & PRICE BREAKDOWN */}
+          <div>
+            <div className="bg-secondary/30 dark:bg-card/20 rounded-2xl p-4 border border-muted-foreground/15 dark:border-border/60 space-y-3.5 mb-8">
+              <SummaryRow
+                icon={Calendar03Icon}
+                label="Dates"
+                value={
+                  <span className="flex flex-col text-right">
+                    <span className="text-foreground font-medium text-sm">
+                      {format(safeDateFrom, "MMM dd")} -{" "}
+                      {format(safeDateTo, "MMM dd, yyyy")}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                      {nights} {nights > 1 ? "Nights" : "Night"}
+                    </span>
+                  </span>
+                }
+              />
+              <Separator className="bg-muted-foreground/10 dark:bg-border/40" />
+              <SummaryRow
+                icon={UserGroupIcon}
+                label="Guests"
+                value={
+                  <span className="flex flex-col text-right">
+                    <span className="text-foreground font-medium text-sm">
+                      {`${guestCount.adults} Adults`}
+                      {guestCount.kids > 0 ? `, ${guestCount.kids} Kids` : ""}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                      {roomsRequired}{" "}
+                      {roomsRequired && roomsRequired > 1 ? "Rooms" : "Room"}
+                    </span>
+                  </span>
+                }
+              />
+              <Separator className="bg-muted-foreground/10 dark:bg-border/40" />
+              <SummaryRow
+                icon={Home04Icon}
+                label="Retreat"
+                value={
+                  <span className="text-foreground font-serif text-base">
+                    {roomName || "N/A"}
+                  </span>
+                }
+              />
+            </div>
+
+            <div>
+              <h3 className="text-[11px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
+                Price Breakdown
+              </h3>
+              <div className="space-y-4 text-sm">
+                <PriceRow
+                  label={`${roomPricePerNight ? formatCurrency(roomPricePerNight) : "N/A"} x ${nights} ${nights > 1 ? "nights" : "night"}`}
+                  value={formatCurrency(roomTotal)}
+                />
+
+                {addonsTotal > 0 && (
+                  <PriceRow
+                    label="Selected Add-ons"
+                    value={formatCurrency(addonsTotal)}
+                    isPlus
+                    subtext={
+                      selectedAddons.length > 0
+                        ? `${selectedAddons.length} items`
+                        : undefined
+                    }
+                  />
+                )}
+
+                <PriceRow
+                  label="Taxes & Fees (18%)"
+                  value={formatCurrency(taxes)}
+                />
+
+                <Separator className="bg-muted-foreground/15 dark:bg-border/40 my-6" />
+
+                <div className="flex justify-between items-end">
+                  <span className="text-foreground font-medium text-lg">
+                    Grand Total
+                  </span>
+                  <div className="text-right">
+                    <span className="text-3xl md:text-4xl font-serif text-foreground block leading-none mb-1.5">
+                      {formatCurrency(grandTotal)}
+                    </span>
+                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Includes all taxes
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </ScrollArea>
 
-      <SheetFooter className="mt-auto pt-6 border-t border-border/40">
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full sm:w-auto"
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
+      <SheetFooter className="mt-auto pt-6 border-t border-muted-foreground/20 dark:border-border/60">
         <Button
           type="submit"
           onClick={handleConfirmChanges}
+          variant="secondary"
           // MENTOR NOTE: They cannot confirm unless they are unmodified, or successfully modified!
           disabled={
             isPending || (hasModifications && availabilityStatus !== "success")
           }
-          className="w-full sm:w-auto"
+          className="bg-foreground/90 text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-lg transition-colors duration-100"
         >
           {isPending ? "Updating..." : "Confirm Changes"}
         </Button>

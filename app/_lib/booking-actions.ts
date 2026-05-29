@@ -12,6 +12,14 @@ export async function createBookingAction(
     "booking_code" | "status" | "isPaid" | "guestId"
   >,
 ) {
+  if (
+    !bookingData.fullName ||
+    !bookingData.email ||
+    !bookingData.check_in ||
+    !bookingData.check_out
+  )
+    return;
+
   const generateBookingCode = customAlphabet(
     "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
     6,

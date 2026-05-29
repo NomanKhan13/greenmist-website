@@ -15,6 +15,11 @@ export default function UpdateUser({
 
   return (
     <form className="space-y-8" action={formAction}>
+      {state?.error && (
+        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-left">
+          <p className="text-sm font-medium text-destructive">{state.error}</p>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <FormField
           name="fullName"
@@ -38,16 +43,10 @@ export default function UpdateUser({
         variant="secondary"
         type="submit"
         disabled={isPending}
-        className="h-12 px-8 rounded-lg text-sm font-medium tracking-wide transition-all"
+        className="h-10 bg-foreground/20 dark:bg-secondary hover:brightness-90 px-8 rounded-lg text-sm font-medium tracking-wide transition-colors cursor-pointer"
       >
         {isPending ? "Saving..." : "Save Changes"}
       </Button>
-
-      {state?.error && (
-        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-left">
-          <p className="text-sm font-medium text-destructive">{state.error}</p>
-        </div>
-      )}
     </form>
   );
 }

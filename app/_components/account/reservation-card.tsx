@@ -49,11 +49,11 @@ export default function ReservationCard({
   return (
     <div
       key={reservation.id}
-      className="relative bg-transparent border border-border/50 hover:border-foreground/30 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-all duration-300"
+      className="relative bg-transparent border border-border/60 hover:border-foreground/30 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-all duration-300"
     >
       <Link
         href={`/booking-success/${reservation.booking_code}`}
-        className="absolute top-6 right-6 lg:top-8 lg:right-8 group text-xs text-muted-foreground hover:text-foreground transition-colors flex gap-1 items-center uppercase tracking-widest font-semibold"
+        className="absolute top-6 right-6 lg:top-8 lg:right-8 group text-[11px] text-muted-foreground hover:text-foreground transition-colors flex gap-1 items-center uppercase tracking-widest font-semibold"
       >
         <span>Details</span>
         <HugeiconsIcon
@@ -65,7 +65,7 @@ export default function ReservationCard({
         />
       </Link>
 
-      <div className="flex flex-col gap-2 w-full lg:w-auto flex-1 pr-24 lg:pr-0">
+      <div className="flex flex-col gap-2 w-full lg:w-auto flex-1">
         {/* Editorial status label */}
         <p className="text-[11px] text-primary/90 font-semibold tracking-[0.2em] uppercase mt-1 md:mt-0">
           {bookingStatus}
@@ -89,7 +89,7 @@ export default function ReservationCard({
         {isBookingPast ? (
           <Button
             variant="secondary"
-            className="w-full lg:w-auto h-10 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
+            className="w-full lg:w-auto h-9 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
             asChild
           >
             <Link href={`/stays/${bookAgainUrl}`}>Book Again</Link>
@@ -99,7 +99,7 @@ export default function ReservationCard({
             {/* Minimalist Destructive Button */}
             <Button
               variant="ghost"
-              className="flex-1 lg:flex-none h-10 px-6 rounded-lg text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+              className="flex-1 lg:flex-none h-9 px-6 rounded-lg text-sm font-medium bg-destructive/10 lg:bg-transparent text-destructive lg:text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
               onClick={() => onDelete(reservation.id)}
             >
               Cancel
@@ -108,7 +108,7 @@ export default function ReservationCard({
             {/* Primary Action Button (Matches the Profile page's "Save Changes") */}
             <Button
               variant="secondary"
-              className="flex-1 lg:flex-none h-10 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
+              className="flex-1 lg:flex-none h-9 px-6 bg-foreground/20 dark:bg-secondary hover:brightness-90 rounded-lg text-sm font-medium transition-all"
               onClick={() => handleUpdate(reservation.booking_code)}
             >
               Update

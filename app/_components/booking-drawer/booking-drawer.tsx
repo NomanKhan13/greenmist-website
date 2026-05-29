@@ -7,16 +7,14 @@ import {
   SheetHeader,
   SheetTitle,
   SheetFooter,
-  SheetDescription,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox"; // <-- Added Shadcn Checkbox
 
-// Hugeicons Imports
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
 import {
-  Tick02Icon,
   Calendar03Icon,
   UserGroupIcon,
   Home04Icon,
@@ -27,20 +25,19 @@ import useDrawerInfo from "./use-drawer-info";
 import { useSearchParams } from "next/navigation";
 import { distributeGuestsInRooms } from "@/app/checkout/page";
 import { formatCurrency } from "@/app/booking-success/[reference]/page";
+import clsx from "clsx";
 
 // ================= TYPES =================
 export type AddOnProps = {
   id: string;
   name: string;
   description: string;
-  price: number; // Changed to number for math
+  price: number;
   isDailyPricing: boolean;
   isActive: boolean;
   unit: number;
   slug: string;
 };
-
-// ================= UTILITIES =================
 
 // ================= MAIN COMPONENT =================
 export default function BookingSheet({
@@ -50,7 +47,6 @@ export default function BookingSheet({
   roomDetails: RoomDetails;
   addOns: AddOnProps[];
 }) {
-  // hooks, states & derived values
   const searchParams = useSearchParams();
   const adults = Number(searchParams.get("adults")) || 2;
   const kids = Number(searchParams.get("kids")) || 0;
@@ -80,7 +76,6 @@ export default function BookingSheet({
 
   // early returns
   if (!roomDetails) {
-    console.log("check with invalid room", !roomDetails, isOpen);
     return (
       <Sheet open={isOpen} onOpenChange={toggleDrawer}>
         <RoomNotAvailable toggleDrawer={toggleDrawer} />
@@ -102,126 +97,117 @@ export default function BookingSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={toggleDrawer}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-md md:max-w-lg lg:max-w-150"
-      >
+      <SheetContent side="right" className="pt-2">
         {/* HEADER */}
-        <SheetHeader className="p-4 sm:p-6">
+        <SheetHeader>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-1">
+            Confirm Details
+          </span>
           <SheetTitle className="text-2xl md:text-3xl font-serif text-foreground">
             Your Stay
           </SheetTitle>
-          <SheetDescription>Confirm Details</SheetDescription>
         </SheetHeader>
 
         {/* SCROLLABLE BODY */}
         <ScrollArea className="flex-1 h-96">
-          <div className="space-y-8 p-4 sm:p-6">
+          <div className="space-y-10 p-6">
             {/* 1. Trip Summary Card */}
-            <div className="border-border/40 bg-secondary dark:bg-card/40 hover:border-border/80 rounded-xl p-2.5 sm:p-5 border space-y-4">
+            <div className="bg-secondary/30 dark:bg-card/20 rounded-2xl p-4 border border-border dark:border-border/60 space-y-3.5">
               <SummaryRow
                 icon={Calendar03Icon}
                 label="Dates"
                 value={
-                  <span className="flex flex-col text-right leading-tight">
-                    <span>
+                  <span className="flex flex-col text-right">
+                    <span className="text-foreground font-medium text-sm">
                       {formattedCheckIn} - {formattedCheckOut}
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      ({nights} Nights)
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                      {nights} {nights === 1 ? "Night" : "Nights"}
                     </span>
                   </span>
                 }
               />
+              <Separator className="bg-border/85 dark:bg-border/40" />
               <SummaryRow
                 icon={UserGroupIcon}
                 label="Guests"
                 value={
-                  <span className="flex flex-col text-right leading-tight">
-                    <span>
+                  <span className="flex flex-col text-right">
+                    <span className="text-foreground font-medium text-sm">
                       {`${adults} Adults` + (kids > 0 ? `, ${kids} Kids` : "")}
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      ({roomsRequired} {roomsRequired > 1 ? "rooms" : "room"})
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                      {roomsRequired} {roomsRequired > 1 ? "Rooms" : "Room"}
                     </span>
                   </span>
                 }
               />
+              <Separator className="bg-border/85 dark:bg-border/40" />
               <SummaryRow
                 icon={Home04Icon}
-                label="Room"
-                value={roomDetails?.name}
+                label="Retreat"
+                value={
+                  <span className="text-foreground font-serif text-base">
+                    {roomDetails?.name}
+                  </span>
+                }
               />
             </div>
 
             {/* 2. Add-ons Selection */}
             {addOns.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-foreground mb-4 flex items-center gap-2">
+              <div className="mt-8">
+                <h3 className="text-[11px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
                   Enhance Your Stay
                 </h3>
 
+                {/* Reduced gap since the cards themselves have padding now */}
                 <div className="space-y-3">
                   {addOns.map((addon) => {
                     const isSelected = selectedAddons.includes(addon.slug);
-                    return (
-                      <div
-                        key={addon.slug}
-                        onClick={() => toggleAddon(addon.slug)}
-                        className={`
-                          relative cursor-pointer group select-none
-                          flex items-start gap-4 p-3 sm:p-4 rounded-xl border transition-all duration-300
-                          ${
-                            isSelected
-                              ? "bg-primary/5 border-primary shadow-[0_0_15px_rgba(var(--primary),0.1)]"
-                              : "bg-background/75 border-border hover:border-primary/30"
-                          }
-                        `}
-                      >
-                        {/* Checkbox Visual */}
-                        <div
-                          className={`
-                            mt-1 h-5 w-5 rounded-md border flex items-center justify-center transition-all duration-300
-                            ${
-                              isSelected
-                                ? "bg-primary border-primary text-primary-foreground"
-                                : "border-muted-foreground/30 group-hover:border-primary/50"
-                            }
-                          `}
-                        >
-                          {isSelected && (
-                            <HugeiconsIcon
-                              icon={Tick02Icon}
-                              size={14}
-                              strokeWidth={3}
-                            />
-                          )}
-                        </div>
 
-                        {/* Text Content */}
-                        <div className="flex-1">
-                          <div className="flex flex-col sm:flex-row gap-2 sm:gap-0 mb-3 sm:mb-0 justify-between items-start">
-                            <h4
-                              className={`text-sm font-medium ${isSelected ? "text-primary" : "text-foreground"}`}
-                            >
+                    return (
+                      <label
+                        key={addon.slug}
+                        className={clsx(
+                          // The interactive shell: p-4 keeps it tight, rounded-xl matches our Tier 1 rules
+                          "cursor-pointer group flex items-start gap-4 p-4 rounded-xl border transition-all duration-300",
+                          isSelected
+                            ? "border-primary/50 bg-primary/10" // Clear, premium selected state
+                            : "bg-transparent border-border/90 dark:border-border/40 hover:bg-black/2 dark:hover:bg-white/2", // Subtle resting/hover state
+                        )}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleAddon(addon.slug)}
+                          className="mt-0.5 transition-all"
+                        />
+
+                        <div className="flex-1 min-w-0">
+                          {/* The unbreakable Grid layout remains intact */}
+                          <div className="grid grid-cols-[1fr_auto] gap-x-4 mb-1.5">
+                            {/* Added group-hover to subtly highlight the title when the user hovers the card */}
+                            <h4 className="text-[15px] leading-snug font-serif text-foreground break-words transition-colors group-hover:text-primary">
                               {addon.name}
                             </h4>
-                            <div className="text-right flex flex-row items-end gap-1 sm:gap-0 sm:flex-col">
+
+                            <div className="text-right">
                               <span className="text-sm font-medium text-foreground">
-                                ₹{addon.price}{" "}
+                                ₹{addon.price.toLocaleString()}
                               </span>
                               {addon.isDailyPricing && (
-                                <span className="text-[10px] text-muted-foreground">
-                                  /night
+                                <span className="text-[10.5px] text-muted-foreground uppercase tracking-[0.15em] ml-1.5">
+                                  / night
                                 </span>
                               )}
                             </div>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-1 leading-relaxed pr-4">
+
+                          <p className="text-xs text-muted-foreground leading-relaxed pr-2 sm:pr-8">
                             {addon.description}
                           </p>
                         </div>
-                      </div>
+                      </label>
                     );
                   })}
                 </div>
@@ -229,11 +215,11 @@ export default function BookingSheet({
             )}
 
             {/* 3. Price Breakdown */}
-            <div className="space-y-4 pt-2 pb-4">
-              <h3 className="text-sm font-medium text-foreground">
+            <div className="pt-4 pb-8">
+              <h3 className="text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-5">
                 Price Breakdown
               </h3>
-              <div className="space-y-3 text-sm">
+              <div className="space-y-4 text-sm">
                 <PriceRow
                   label={`${formatCurrency(roomDetails.price_per_night)} x ${nights} ${nights > 1 ? "nights" : "night"}`}
                   value={formatCurrency(roomTotal)}
@@ -257,17 +243,17 @@ export default function BookingSheet({
                   value={formatCurrency(taxes)}
                 />
 
-                <Separator className="bg-border my-2" />
+                <Separator className="bg-border/85 dark:bg-border/60 my-6" />
 
-                <div className="flex justify-between items-end pt-2">
-                  <span className="text-foreground font-medium text-base">
+                <div className="flex justify-between items-end">
+                  <span className="text-foreground font-medium text-lg">
                     Grand Total
                   </span>
                   <div className="text-right">
-                    <span className="text-2xl font-serif text-foreground block leading-none">
+                    <span className="text-3xl md:text-4xl font-serif text-foreground block leading-none mb-1.5">
                       {formatCurrency(grandTotal)}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
                       Includes all taxes
                     </span>
                   </div>
@@ -278,25 +264,28 @@ export default function BookingSheet({
         </ScrollArea>
 
         {/* FOOTER */}
-        <SheetFooter className="py-4 px-2 border-t border-border bg-background sm:justify-center z-10">
-          <div className="w-full space-y-3">
+        <SheetFooter className="p-6 border-t border-border/85 dark:border-border/60 bg-background/80 backdrop-blur-md z-10">
+          <div className="w-full space-y-4">
             <Button
-              className="w-full py-7 rounded-lg flex items-center justify-between shadow-lg hover:shadow-xl transition-all"
-              size="lg"
+              variant="secondary"
+              className="bg-foreground/90 text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-lg transition-colors duration-100 flex items-center justify-between shadow-sm w-full group/btn"
               onClick={handleProceedToCheckout}
             >
-              <span className="font-medium">Proceed to Checkout</span>
-              <div className="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
-                <span>{formatCurrency(grandTotal)}</span>
+              <span className="font-medium tracking-wide text-sm px-2">
+                Proceed to Checkout
+              </span>
+              <div className="flex items-center text-left gap-3 pl-4 pr-2 border-l border-background/20">
+                <span className="text-base">{formatCurrency(grandTotal)}</span>
                 <HugeiconsIcon
                   icon={ArrowRight01Icon}
                   size={18}
-                  strokeWidth={2.5}
+                  strokeWidth={2}
+                  className="transition-transform group-hover/btn:translate-x-1 duration-300"
                 />
               </div>
             </Button>
-            <p className="text-center text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-              Free cancellation until 48 hours before check-in.
+            <p className="text-center text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
+              Free cancellation until 48 hrs before
             </p>
           </div>
         </SheetFooter>
@@ -316,22 +305,16 @@ const SummaryRow = ({
   label: string;
   value: React.ReactNode;
 }) => (
-  <div className="flex justify-between items-start">
-    <div className="flex items-center gap-2 text-muted-foreground shrink-0">
-      <HugeiconsIcon
-        icon={icon}
-        size={16}
-        color="currentColor"
-        strokeWidth={1.5}
-      />
-      <span className="text-sm font-medium">{label}</span>
+  <div className="flex justify-between items-center">
+    <div className="flex items-center gap-2.5 text-muted-foreground shrink-0">
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+      <span className="text-xs uppercase tracking-wider font-semibold">
+        {label}
+      </span>
     </div>
-    <div className="text-foreground font-medium text-sm text-right">
-      {value}
-    </div>
+    <div className="text-right">{value}</div>
   </div>
 );
-
 const PriceRow = ({
   label,
   value,
@@ -343,19 +326,22 @@ const PriceRow = ({
   isPlus?: boolean;
   subtext?: string;
 }) => (
-  <div
-    className={`flex justify-between items-center ${isPlus ? "text-primary" : "text-muted-foreground"}`}
-  >
+  // Removed the text-primary color when isPlus is true
+  <div className="flex justify-between items-start text-foreground">
     <div className="flex flex-col">
-      <span>{label}</span>
-      {subtext && <span className="text-[10px] opacity-70">{subtext}</span>}
+      <span className="text-sm text-muted-foreground font-medium">{label}</span>
+      {subtext && (
+        <span className="text-[10px] uppercase tracking-widest mt-1 opacity-70 text-muted-foreground">
+          {subtext}
+        </span>
+      )}
     </div>
-    <span className="text-foreground font-medium">
-      {isPlus ? "+" : ""} {value}
+    <span className="text-foreground font-medium text-sm">
+      {isPlus ? "+ " : ""} {value}
     </span>
   </div>
 );
-
+// --- Empty States for Errors ---
 export function RoomNotAvailable({
   toggleDrawer,
 }: {
@@ -364,27 +350,24 @@ export function RoomNotAvailable({
   return (
     <SheetContent
       side="right"
-      className="flex flex-col items-center justify-center text-center p-8 space-y-6"
+      className="flex flex-col items-center justify-center text-center p-8 lg:p-12 border-l border-border/30 bg-background/95 backdrop-blur-xl"
     >
       <HugeiconsIcon
         icon={Home04Icon}
-        size={40}
-        className="text-muted-foreground"
+        size={48}
+        strokeWidth={1}
+        className="text-muted-foreground/50 mb-8"
       />
-
-      <div className="space-y-2">
-        <h2 className="text-xl font-serif text-foreground">
-          Room Not Available
-        </h2>
-
-        <p className="text-sm text-muted-foreground max-w-xs">
-          The room you selected is no longer available for your dates. Please
-          choose another room from the list.
-        </p>
-      </div>
-
+      <h2 className="text-3xl font-serif text-foreground mb-4">
+        Room Unavailable
+      </h2>
+      <p className="text-base text-muted-foreground max-w-xs leading-relaxed mb-10">
+        The room you selected is no longer available for your dates. Please
+        select an alternative from the collection.
+      </p>
       <Button
         variant="outline"
+        className="h-12 px-8 rounded-xl"
         onClick={() => {
           toggleDrawer(false);
           document
@@ -412,38 +395,37 @@ export function GuestLimitExceedForRoom({
   return (
     <SheetContent
       side="right"
-      className="flex flex-col items-center justify-center text-center p-8 space-y-6"
+      className="flex flex-col items-center justify-center text-center p-8 lg:p-12 border-l border-border/80 dark:border-border/30 bg-background/95 backdrop-blur-xl"
     >
       <HugeiconsIcon
         icon={UserGroupIcon}
-        size={40}
-        className="text-muted-foreground"
+        size={48}
+        strokeWidth={1}
+        className="text-muted-foreground/50 mb-8"
       />
-
-      <div className="space-y-2">
-        <h2 className="text-xl font-serif text-foreground">
-          Guest Limit Exceeded
-        </h2>
-
-        <p className="text-sm text-muted-foreground max-w-xs">
-          {roomDetails.name} can host up to{" "}
-          <strong>{roomDetails.max_adults} adults</strong>
-          {` and ${roomDetails.max_kids} kids per room.`}
-        </p>
-
-        <p className="text-sm text-muted-foreground">
-          Your selection:{" "}
-          <strong>
-            {adults} adults {kids > 0 && `and ${kids} kids`}
-          </strong>
-        </p>
-      </div>
-
+      <h2 className="text-3xl font-serif text-foreground mb-4">
+        Guest Limit Exceeded
+      </h2>
+      <p className="text-base text-muted-foreground max-w-sm leading-relaxed mb-8">
+        The {roomDetails.name} can host up to{" "}
+        <strong className="text-foreground">
+          {roomDetails.max_adults} adults
+        </strong>{" "}
+        and{" "}
+        <strong className="text-foreground">{roomDetails.max_kids} kids</strong>{" "}
+        per room.
+        <br />
+        <br />
+        Your selection:{" "}
+        <strong className="text-foreground">
+          {adults} adults {kids > 0 && `and ${kids} kids`}
+        </strong>
+      </p>
       <Button
         variant="outline"
+        className="h-12 px-8 rounded-xl"
         onClick={() => {
           toggleDrawer(false);
-
           document
             .getElementById("date-guest-selector")
             ?.scrollIntoView({ behavior: "smooth" });

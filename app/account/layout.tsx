@@ -7,7 +7,7 @@ export default function AccountLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="w-full max-w-7xl mx-auto mt-24 lg:mt-32 px-4 sm:px-6 lg:px-8 mb-24">
+    <div className="w-full max-w-7xl mx-auto mt-24 lg:mt-32 px-4 sm:px-6 lg:px-8">
       {/* TIGHTENED GAP: gap-8 lg:gap-16 to bring the sidebar closer to the content */}
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[240px_1fr] gap-8 lg:gap-16 items-start">
         {/* Desktop Sidebar */}

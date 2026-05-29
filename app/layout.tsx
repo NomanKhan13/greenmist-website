@@ -36,14 +36,12 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased selection:bg-primary selection:text-primary-foreground`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <BookingProvider>
-            <Header />
-            <main className="min-h-screen">
-              <Template>{children}</Template>
-            </main>
-            <Toaster />
-            <Footer />
-          </BookingProvider>
+          <Header />
+          <main className="min-h-screen">
+            <Template>{children}</Template>
+          </main>
+          <Toaster />
+          <Footer />
         </ThemeProvider>
       </body>
     </html>

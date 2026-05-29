@@ -19,7 +19,7 @@ export default function StepCounter({
         aria-valuenow={50}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-0.5 w-full bg-white/10 rounded-full overflow-hidden"
+        className="h-0.5 w-full bg-black/10 dark:bg-white/10 rounded-full overflow-hidden"
       >
         <div
           className={clsx(

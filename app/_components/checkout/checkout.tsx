@@ -4,12 +4,12 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
-  ArrowLeft02FreeIcons,
+  ArrowLeft02Icon,
   Calendar03Icon,
   CalendarCheck2,
   Home04Icon,
   Lightning,
-  LockPasswordFreeIcons,
+  LockPasswordIcon,
   Shield01Icon,
   UserGroupIcon,
   Wallet01Icon,
@@ -23,12 +23,13 @@ import { createBookingAction } from "../../_lib/booking-actions";
 import { RoomDetails } from "../property-detail/rooms-list";
 import { BookingDataProps } from "@/app/checkout/page";
 import { formatCurrency } from "@/app/booking-success/[reference]/page";
+import clsx from "clsx";
 
 // ================= CONSTANTS =================
 const TAXES_RATE = 0.18;
+const SUPABASE_IMG_BASE_URL = process.env.NEXT_PUBLIC_SUPABASE_BASE_IMG_URL;
 
 // ================= TYPES =================
-
 type UserDetailsProps = {
   firstName: string;
   lastName: string;
@@ -63,11 +64,10 @@ export type ReservationData = {
 };
 
 // ================= REDUCER =================
-
 const initialState: UserDetailsProps = {
   firstName: "John",
   lastName: "Doe",
-  email: "johndoe123@gmail.com",
+  email: "testuser101@gmail.com",
   observations: "",
 };
 
@@ -75,18 +75,13 @@ function userReducer(
   state: UserDetailsProps,
   action: UserActionProps,
 ): UserDetailsProps {
-  if (action.type === "change-firstName") {
+  if (action.type === "change-firstName")
     return { ...state, firstName: action.data };
-  }
-  if (action.type === "change-lastName") {
+  if (action.type === "change-lastName")
     return { ...state, lastName: action.data };
-  }
-  if (action.type === "change-email") {
-    return { ...state, email: action.data };
-  }
-  if (action.type === "change-observations") {
+  if (action.type === "change-email") return { ...state, email: action.data };
+  if (action.type === "change-observations")
     return { ...state, observations: action.data };
-  }
   return state;
 }
 
@@ -106,56 +101,46 @@ export default function CheckoutPage({
 }) {
   const [userDetails, dispatch] = useReducer(userReducer, {
     ...initialState,
-    email: userData.email || initialState.email,
-    firstName: userData.full_name?.split(" ")[0] || initialState.firstName,
+    email: userData?.email || initialState.email,
+    firstName: userData?.full_name?.split(" ")[0] || initialState.firstName,
     lastName:
-      userData.full_name?.split(" ").slice(1).join(" ") ||
+      userData?.full_name?.split(" ").slice(1).join(" ") ||
       initialState.lastName,
   });
 
   return (
-    <div className="min-h-screen pt-16 font-sans selection:bg-primary selection:text-primary-foreground relative overflow-hidden bg-background text-foreground">
-      {/* 1. AMBIENT GLOW EFFECTS (The "Mist") - Uses Semantic Primary Color */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
-
-      {/* THIS COMPONENT - 
-              Header (nav. back) 
-              body(form + checkout details)
-              footer (trust signals) 
-      */}
-
-      <div className="max-w-6xl mx-auto px-6 py-12 relative z-10">
+    // Added a subtle bg-gray-50 to light mode so the white card has a canvas to sit on
+    <div className="min-h-screen pt-24 pb-32 font-sans selection:bg-primary/30 selection:text-foreground relative bg-gray-50/50 dark:bg-background text-foreground transition-colors">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
-        <div className="mb-12">
+        <div className="mb-12 md:mb-16">
           <Link
             href={`/stays/${roomData.property_slug}`}
-            className="text-sm text-muted-foreground hover:text-foreground transition mb-6 flex items-center gap-2 group"
+            className="inline-flex items-center text-[10px] md:text-[11px] uppercase tracking-widest font-semibold text-muted-foreground hover:text-foreground transition-colors mb-8 group"
           >
             <HugeiconsIcon
-              icon={ArrowLeft02FreeIcons}
-              size={16}
-              className="group-hover:-translate-x-1 transition-transform"
-              color="currentColor"
-              strokeWidth={1.5}
+              icon={ArrowLeft02Icon}
+              size={14}
+              className="mr-2 group-hover:-translate-x-1 transition-transform"
+              strokeWidth={2}
             />
             Return to Retreat
           </Link>
-          <h1 className="text-4xl md:text-5xl font-serif mb-2 text-foreground">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif mb-4 text-foreground">
             Secure Your Stay
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground text-sm md:text-base tracking-wide">
             Complete your reservation details below.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
           {/* LEFT COLUMN: GUEST DETAILS */}
           <div className="lg:col-span-7">
             <GuestForm userDetails={userDetails} onDetailChange={dispatch} />
           </div>
 
-          {/* RIGHT COLUMN: BOKING SUMMARY */}
+          {/* RIGHT COLUMN: BOOKING SUMMARY */}
           <div className="lg:col-span-5">
             <CheckoutSummaryCard
               roomData={roomData}
@@ -164,6 +149,7 @@ export default function CheckoutPage({
             />
           </div>
         </div>
+
         <TrustTiles />
       </div>
     </div>
@@ -177,16 +163,20 @@ function GuestForm({
   userDetails: UserDetailsProps;
   onDetailChange: React.Dispatch<UserActionProps>;
 }) {
+  // Centralized standard input classes for perfect light/dark contrast and our h-12/rounded-md rules
+  const baseInputClass =
+    "w-full h-12 bg-white dark:bg-input/20 border border-muted-foreground/20 dark:border-border/60 rounded-md px-4 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-300 placeholder:text-muted-foreground/50 dark:placeholder:text-muted-foreground/30 dark:shadow-none";
+
   return (
     <section>
-      <h2 className="text-xl font-serif mb-6 border-b border-border pb-4">
+      <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-bold mb-6 border-b border-border dark:border-border/60 pb-4">
         Guest Information
       </h2>
       <div className="grid gap-6">
-        <div className="grid grid-cols-2 gap-6">
-          <div className="flex flex-col">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="flex flex-col gap-2">
             <label
-              className="text-xs uppercase tracking-widest text-muted-foreground font-medium py-2"
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
               htmlFor="firstName"
             >
               First Name
@@ -194,7 +184,7 @@ function GuestForm({
             <input
               type="text"
               id="firstName"
-              className="w-full bg-muted/30 border border-ring/40 dark:border-border rounded-sm p-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition placeholder:text-muted-foreground/50"
+              className={baseInputClass}
               placeholder="John"
               value={userDetails.firstName}
               onChange={(e) =>
@@ -205,9 +195,9 @@ function GuestForm({
               }
             />
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-2">
             <label
-              className="text-xs uppercase tracking-widest text-muted-foreground font-medium py-2"
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
               htmlFor="lastName"
             >
               Last Name
@@ -215,7 +205,7 @@ function GuestForm({
             <input
               type="text"
               id="lastName"
-              className="w-full bg-muted/30 border border-ring/40 dark:border-border rounded-sm p-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition placeholder:text-muted-foreground/50"
+              className={baseInputClass}
               placeholder="Doe"
               value={userDetails.lastName}
               onChange={(e) =>
@@ -227,9 +217,10 @@ function GuestForm({
             />
           </div>
         </div>
-        <div className="flex flex-col">
+
+        <div className="flex flex-col gap-2">
           <label
-            className="text-xs uppercase tracking-widest text-muted-foreground font-medium py-2"
+            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
             htmlFor="email"
           >
             Email Address
@@ -237,25 +228,26 @@ function GuestForm({
           <input
             type="email"
             id="email"
-            className="w-full bg-muted/30 border border-ring/40 dark:border-border rounded-sm p-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition placeholder:text-muted-foreground/50"
-            placeholder="johndoe123@email.com"
+            className={baseInputClass}
+            placeholder="johndoe@example.com"
             value={userDetails.email}
             onChange={(e) =>
               onDetailChange({ type: "change-email", data: e.target.value })
             }
           />
         </div>
-        <div className="flex flex-col">
+
+        <div className="flex flex-col gap-2">
           <label
-            className="text-xs uppercase tracking-widest text-muted-foreground font-medium py-2"
+            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
             htmlFor="observations"
           >
             Special Requests
           </label>
-          <input
-            type="text"
+          <textarea
             id="observations"
-            className="w-full bg-muted/30 border border-ring/40 dark:border-border rounded-sm p-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition placeholder:text-muted-foreground/50"
+            rows={4}
+            className={clsx(baseInputClass, "resize-none py-4 h-auto")}
             placeholder="Arrival time, dietary restrictions, special occasions..."
             value={userDetails.observations}
             onChange={(e) =>
@@ -282,6 +274,7 @@ export function CheckoutSummaryCard({
 }) {
   const formattedCheckIn = format(bookingData.checkIn, "MMM dd");
   const formattedCheckOut = format(bookingData.checkOut, "MMM dd, yyyy");
+
   // ================= PRICE CALCULATIONS =================
   const nights = differenceInDays(bookingData.checkOut, bookingData.checkIn);
   const roomTotal = roomData.price_per_night * nights * bookingData.roomCount;
@@ -314,150 +307,165 @@ export function CheckoutSummaryCard({
   const createBookingWithData = createBookingAction.bind(null, checkoutData);
 
   return (
-    <div className="sticky top-12">
-      {/* Glass Card Effect using sematic variables */}
-      <div className="bg-card dark:bg-card/40 backdrop-blur-xl border border-border p-4 sm:p-8 rounded-2xl shadow-2xl">
-        {/* Property Context */}
-        <div className="flex gap-4 mb-4">
-          <div className="w-20 h-20 bg-muted rounded-lg overflow-hidden relative">
-            {/* Placeholder for Image */}
-            <Image
-              src="/hero-bg.jpg"
-              alt={`photo of ${roomData.name}`}
-              fill
-              className="absolute inset-0"
-            />
-            {/* <div className="absolute inset-0 bg-muted/80" /> */}
-          </div>
-          <div>
-            <p className="text-[10px] sm:text-xs text-primary font-bold tracking-wider uppercase mb-1">
-              Property
+    <div className="sticky top-32">
+      {/* Replaced bg-secondary with explicit stark white for light mode to contrast with gray canvas */}
+      <div className="bg-white dark:bg-card/20 border border-gray-200 dark:border-border/60 rounded-2xl shadow-xl dark:shadow-2xl overflow-hidden">
+        {/* Cinematic Header Image */}
+        <div className="w-full h-48 relative bg-muted">
+          <Image
+            src={roomData.thumbnail || "https://placehold.net/default.svg"}
+            alt={roomData.name}
+            fill
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent dark:from-background/90 dark:to-transparent" />
+          <div className="absolute bottom-4 left-6 pr-6">
+            <p className="text-[10px] text-primary font-bold tracking-widest uppercase mb-1">
+              {roomData.property_name || "GreenMist Retreat"}
             </p>
-            <h3 className="font-serif text-lg sm:text-xl text-foreground leading-tight">
-              {roomData.property_name}
+            {/* Forced text-white here since the gradient under it is always dark */}
+            <h3 className="font-serif text-2xl text-white leading-none drop-shadow-md">
+              {roomData.name}
             </h3>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Munnar, Kerela
-            </p>
           </div>
         </div>
 
-        <Link
-          href={`/stays/${roomData?.property_slug}?checkIn=${format(bookingData.checkIn, "yyyy-MM-dd")}&checkOut=${format(bookingData.checkOut, "yyyy-MM-dd")}&room=${bookingData.room}`}
-          className="text-xs sm:text-sm p-2 block text-right text-primary hover:underline"
-        >
-          Edit Dates & Guests
-        </Link>
-        {/* Dates */}
-        <div className="bg-muted/30 rounded-xl p-5 border border-border/50 space-y-4">
-          <SummaryRow
-            icon={Calendar03Icon}
-            label="Dates"
-            value={
-              <span className="flex flex-col text-right leading-tight">
-                <span>
-                  {formattedCheckIn} - {formattedCheckOut}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  ({nights} {nights > 1 ? "Nights" : "Night"})
-                </span>
-              </span>
-            }
-          />
-          <SummaryRow
-            icon={UserGroupIcon}
-            label="Guests"
-            value={
-              <span className="flex flex-col text-right leading-tight">
-                <span>
-                  {`${bookingData.adults} Adults` +
-                    (bookingData.kids > 0 ? `, ${bookingData.kids} Kids` : "")}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  ({bookingData.roomCount}{" "}
-                  {bookingData.roomCount > 1 ? "rooms" : "room"})
-                </span>
-              </span>
-            }
-          />
-          <SummaryRow icon={Home04Icon} label="Room" value={roomData.name} />
-        </div>
+        <div className="p-4 py-6 sm:p-6 md:p-8">
+          <div className="flex justify-between items-center mb-6">
+            <span className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+              Booking Details
+            </span>
+            {/* Injected brand color text-primary for light mode to give life to the "Edit" link */}
+            <Link
+              href={`/stays/${roomData?.property_slug}?checkIn=${format(bookingData.checkIn, "yyyy-MM-dd")}&checkOut=${format(bookingData.checkOut, "yyyy-MM-dd")}&room=${bookingData.room}`}
+              className="text-[10px] uppercase tracking-widest text-primary hover:text-primary/80 border-b border-primary/30 dark:text-foreground dark:hover:text-muted-foreground dark:border-foreground/30 transition-colors pb-0.5"
+            >
+              Edit
+            </Link>
+          </div>
 
-        {/* DYNAMIC PRICE BREAKDOWN */}
-        <div className="space-y-4 py-8">
-          <h3 className="text-sm font-medium text-foreground">
-            Price Breakdown
-          </h3>
-          <div className="space-y-3 text-sm">
-            {/* Room Cost */}
-            <PriceRow
-              label={`₹${Number(roomData.price_per_night).toLocaleString()} x ${nights} ${nights > 1 ? "nights" : "night"}`}
-              value={formatCurrency(roomTotal)}
+          <div className="space-y-4 mb-6">
+            <SummaryRow
+              icon={Calendar03Icon}
+              label="Dates"
+              value={
+                <span className="flex flex-col text-right">
+                  <span className="text-foreground font-medium text-sm">
+                    {formattedCheckIn} - {formattedCheckOut}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                    {nights} {nights > 1 ? "Nights" : "Night"}
+                  </span>
+                </span>
+              }
             />
-
-            {/* Add-ons List */}
-            {bookingData.selectedAddons.length > 0 && (
-              <div className="-mt-1 flex flex-col">
-                {bookingData.selectedAddons.map((addon) => (
-                  <div
-                    key={addon.slug}
-                    className="flex justify-between text-xs"
-                  >
-                    <span className="text-primary">+ {addon.name}</span>
-                    <span>
-                      {addon.isDailyPricing
-                        ? formatCurrency(
-                            addon.price * nights * bookingData.roomCount,
-                          )
-                        : formatCurrency(addon.price)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Taxes */}
-            <PriceRow
-              label="Taxes & Fees (18%)"
-              value={formatCurrency(taxes)}
+            <SummaryRow
+              icon={UserGroupIcon}
+              label="Guests"
+              value={
+                <span className="flex flex-col text-right">
+                  <span className="text-foreground font-medium text-sm">
+                    {`${bookingData.adults} Adults` +
+                      (bookingData.kids > 0
+                        ? `, ${bookingData.kids} Kids`
+                        : "")}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                    {bookingData.roomCount}{" "}
+                    {bookingData.roomCount > 1 ? "Rooms" : "Room"}
+                  </span>
+                </span>
+              }
             />
-            <Separator className="bg-border my-2" />
-            {/* Total */}
-            <div className="flex justify-between items-end pt-2">
-              <span className="text-foreground font-medium text-base">
-                Grand Total
-              </span>
-              <div className="text-right">
-                <span className="text-2xl font-serif text-foreground block leading-none">
-                  {formatCurrency(grandTotal)}
+          </div>
+          <Separator className="bg-gray-200 dark:bg-border/50" />
+
+          {/* DYNAMIC PRICE BREAKDOWN */}
+          <div className="pt-4 pb-6">
+            <h3 className="text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3">
+              Price Breakdown
+            </h3>
+            <div className="space-y-4 text-sm">
+              <PriceRow
+                label={`${formatCurrency(roomData.price_per_night)} x ${nights} ${nights > 1 ? "nights" : "night"}`}
+                value={formatCurrency(roomTotal)}
+              />
+
+              {bookingData.selectedAddons.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium text-foreground">
+                    Selected Add-ons
+                  </span>
+                  {bookingData.selectedAddons.map((addon) => (
+                    <div
+                      key={addon.slug}
+                      className="flex justify-between items-start pl-2 border-l-2 border-gray-200 dark:border-border/60 ml-1"
+                    >
+                      <span className="text-xs text-muted-foreground">
+                        {addon.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {addon.isDailyPricing
+                          ? formatCurrency(
+                              addon.price * nights * bookingData.roomCount,
+                            )
+                          : formatCurrency(addon.price)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <PriceRow
+                label="Taxes & Fees (18%)"
+                value={formatCurrency(taxes)}
+              />
+
+              <Separator className="bg-gray-200 dark:bg-border/50 my-6" />
+
+              <div className="flex justify-between items-end">
+                <span className="text-foreground font-medium text-lg">
+                  Grand Total
                 </span>
-                <span className="text-[10px] text-muted-foreground">
-                  Includes all taxes
-                </span>
+                <div className="text-right">
+                  <span className="text-3xl font-serif text-foreground block leading-none mb-1.5">
+                    {formatCurrency(grandTotal)}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Includes all taxes
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <form action={createBookingWithData}>
-          <input type="hidden" value={JSON.stringify(userDetails)} />
-          <Button
-            type="submit"
-            className="w-full py-6 cursor-pointer rounded-md font-medium tracking-wide transition-all shadow-lg shadow-primary/20"
-          >
-            <HugeiconsIcon
-              icon={LockPasswordFreeIcons}
-              size={24}
-              color="currentColor"
-              strokeWidth={1.5}
+          <form action={createBookingWithData}>
+            <input
+              type="hidden"
+              name="userDetailsStr"
+              value={JSON.stringify(userDetails)}
             />
-            <span>Secure Your Stay</span>
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              // Applied Tier 1 rounded-md and the !duration-150 transition fix
+              className="bg-foreground text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-md transition-colors !duration-150 w-full flex items-center justify-center gap-3 shadow-md hover:shadow-lg group"
+            >
+              <HugeiconsIcon
+                icon={LockPasswordIcon}
+                size={18}
+                strokeWidth={2}
+                className="opacity-70 group-hover:opacity-100"
+              />
+              <span className="font-medium tracking-wide text-sm">
+                Secure Your Stay
+              </span>
+            </Button>
+          </form>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          Best price guaranteed.
-        </p>
+          <p className="text-center text-[10px] uppercase tracking-widest text-muted-foreground font-medium mt-5">
+            Best price guaranteed.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -472,19 +480,14 @@ export const SummaryRow = ({
   label: string;
   value: React.ReactNode;
 }) => (
-  <div className="flex justify-between items-start">
-    <div className="flex items-center gap-2 text-secondary-foreground/60 shrink-0">
-      <HugeiconsIcon
-        icon={icon}
-        size={16}
-        color="currentColor"
-        strokeWidth={1.5}
-      />
-      <span className="text-sm font-medium">{label}</span>
+  <div className="flex justify-between items-center">
+    <div className="flex items-center gap-2.5 text-muted-foreground shrink-0">
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+      <span className="text-[11px] uppercase tracking-wider font-semibold">
+        {label}
+      </span>
     </div>
-    <div className="text-foreground font-medium text-sm text-right">
-      {value}
-    </div>
+    <div className="text-right">{value}</div>
   </div>
 );
 
@@ -499,58 +502,57 @@ export const PriceRow = ({
   isPlus?: boolean;
   subtext?: string;
 }) => (
-  <div
-    className={`flex justify-between items-center ${isPlus ? "text-primary" : "text-muted-foreground"}`}
-  >
+  <div className="flex justify-between items-start text-foreground">
     <div className="flex flex-col">
-      <span>{label}</span>
-      {subtext && <span className="text-[10px] opacity-70">{subtext}</span>}
+      <span className="text-sm font-medium">{label}</span>
+      {subtext && (
+        <span className="text-[10px] uppercase tracking-widest mt-1 opacity-70 text-muted-foreground">
+          {subtext}
+        </span>
+      )}
     </div>
-    <span className="text-foreground font-medium">
-      {isPlus ? "+" : ""} {value.toLocaleString()}
+    <span className="text-foreground font-medium text-sm">
+      {isPlus ? "+ " : ""} {value}
     </span>
   </div>
 );
 
 function TrustTiles() {
   return (
-    <div className="flex justify-between gap-8 flex-wrap py-12 px-4 text-primary font-medium">
-      <p className="flex items-center gap-2">
-        <HugeiconsIcon
-          icon={CalendarCheck2}
-          size={18}
-          color="currentColor"
-          strokeWidth={1.5}
-        />
-        <span>Free cancellation up to 48h before check-in</span>
-      </p>
-      <p className="flex items-center gap-2">
-        <HugeiconsIcon
-          icon={Shield01Icon}
-          size={18}
-          color="currentColor"
-          strokeWidth={1.5}
-        />
-        <span>Secure reservation</span>
-      </p>
-      <p className="flex items-center gap-2">
-        <HugeiconsIcon
-          icon={Wallet01Icon}
-          size={18}
-          color="currentColor"
-          strokeWidth={1.5}
-        />
-        <span>No payment charged now</span>
-      </p>
-      <p className="flex items-center gap-2">
-        <HugeiconsIcon
-          icon={Lightning}
-          size={18}
-          color="currentColor"
-          strokeWidth={1.5}
-        />
-        <span>Instant confirmation</span>
-      </p>
+    // Boosted text contrast in light mode: text-gray-500
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 mt-16 border-t border-gray-200 dark:border-border/40 text-gray-500 dark:text-muted-foreground">
+      <div className="flex flex-col items-center text-center gap-3">
+        <HugeiconsIcon icon={CalendarCheck2} size={24} strokeWidth={1.5} />
+        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
+          Free cancellation
+          <br />
+          up to 48h
+        </span>
+      </div>
+      <div className="flex flex-col items-center text-center gap-3">
+        <HugeiconsIcon icon={Shield01Icon} size={24} strokeWidth={1.5} />
+        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
+          Secure & encrypted
+          <br />
+          reservation
+        </span>
+      </div>
+      <div className="flex flex-col items-center text-center gap-3">
+        <HugeiconsIcon icon={Wallet01Icon} size={24} strokeWidth={1.5} />
+        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
+          No payment
+          <br />
+          charged now
+        </span>
+      </div>
+      <div className="flex flex-col items-center text-center gap-3">
+        <HugeiconsIcon icon={Lightning} size={24} strokeWidth={1.5} />
+        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
+          Instant
+          <br />
+          confirmation
+        </span>
+      </div>
     </div>
   );
 }

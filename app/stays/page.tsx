@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { BookingStrip } from "../_components/booking-strip/booking-strip";
 import GreenMistLoaderMini from "../_components/greenmist-loader-mini";
 import StepCounter from "../_components/step-counter";
+import { PropertyGridSkeleton } from "../_components/property-types/property-list-shimmer";
 
 export type StayOptionsBookingProps = {
   checkIn: Date;
@@ -64,7 +65,7 @@ export default async function Properties({
 
   return (
     <section className="pt-24">
-      <div className="max-w-7xl mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4 md:px-12">
         <SectionHeader
           subHeading="Munnar, kerala"
           heading="Pick Your Perfect Escape"
@@ -73,7 +74,7 @@ export default async function Properties({
         <StepCounter step={1} label="Select a property" />
 
         <BookingStrip defaultCheckIn={checkIn} defaultCheckOut={checkOut} />
-        <Suspense key="/stays" fallback={<GreenMistLoaderMini />}>
+        <Suspense key="/stays" fallback={<PropertyGridSkeleton />}>
           <PropertyGrid data={stayOptionsBookingData} />
         </Suspense>
       </div>

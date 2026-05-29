@@ -34,10 +34,10 @@ export function GuestSelector({
   return (
     <div
       className={cn(
-        "flex-1",
+        "flex-1 border-muted-foreground/20 dark:border-border/60",
         isAccountsPage
-          ? "bg-card/50 rounded-lg border p-3 border-border/40"
-          : "border-b lg:border-b-0 lg:border-r p-5 lg:p-6 border-border",
+          ? "bg-card/50 rounded-lg border p-3"
+          : "border-b lg:border-b-0 lg:border-r p-5 lg:p-6",
       )}
     >
       <div className="flex flex-col gap-2">
@@ -58,7 +58,7 @@ export function GuestSelector({
             <Button
               variant="ghost"
               id="guests"
-              className="w-full justify-between font-normal text-base h-auto py-1 px-2 hover:bg-transparent text-card-foreground"
+              className="w-full justify-between font-normal text-base h-auto py-1 px-2 text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
             >
               <span className="font-medium">
                 {`${guestCount.adults} adult${guestCount.adults !== 1 ? "s" : ""}, ${guestCount.kids} kid${guestCount.kids !== 1 ? "s" : ""}`}

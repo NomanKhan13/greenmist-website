@@ -15,32 +15,32 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Mail02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useActionState } from "react";
 
-export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
+export function SignupForm({
+  className,
+  ...props
+}: React.ComponentProps<typeof Card>) {
   const [state, formAction, isPending] = useActionState(handleRegister, null);
 
   return (
-    <div className="relative flex flex-col gap-6">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-primary/10 blur-[100px] rounded-full pointer-events-none -z-10" />
-      <Card
-        className="border-border/50 bg-card/40 backdrop-blur-sm shadow-2xl relative z-10"
-        {...props}
-      >
-        <CardHeader>
-          <CardTitle className="font-serif text-2xl">
+    <div className={cn("relative flex flex-col gap-6", className)} {...props}>
+      <Card className="bg-transparent border-0 shadow-none ring-0" {...props}>
+        <CardHeader className="px-0 pt-0 text-center">
+          <CardTitle className="font-serif text-3xl tracking-wide">
             {state?.success ? "Account Created" : "Create an account"}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-muted-foreground mt-2">
             {state?.success
               ? "You're almost there."
               : "Enter your information below to create your account"}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0 py-4">
           {state?.success ? (
             <div className="flex flex-col items-center justify-center py-8 text-center space-y-5 animate-in fade-in zoom-in duration-500">
               <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center shadow-inner shadow-primary/20">
@@ -58,93 +58,109 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                   {state.message}
                 </p>
               </div>
-              <Button asChild className="w-full">
+              <Button asChild className="w-full h-12 rounded-md tracking-wide">
                 <Link href="/account">My Profile</Link>
               </Button>
             </div>
           ) : (
             /* --- FORM STATE --- */
             <form action={formAction}>
-              <FieldGroup>
+              <FieldGroup className="space-y-3">
                 <Field>
-                  <FieldLabel htmlFor="name">Full Name</FieldLabel>
+                  <FieldLabel
+                    htmlFor="name"
+                    className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80 mb-1 block"
+                  >
+                    Full Name
+                  </FieldLabel>
                   <Input
                     id="name"
                     name="fullName"
                     type="text"
                     placeholder="John Doe"
-                    className="bg-background/50"
+                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
                 </Field>
+
                 <Field>
-                  <FieldLabel htmlFor="email">Email</FieldLabel>
+                  <FieldLabel
+                    htmlFor="email"
+                    className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80 mb-1 block"
+                  >
+                    Email
+                  </FieldLabel>
                   <Input
                     id="email"
                     name="email"
                     type="email"
                     placeholder="m@example.com"
-                    className="bg-background/50"
+                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
-                  <FieldDescription>
-                    We&apos;ll use this to contact you. We will not share your
-                    email with anyone else.
+                  <FieldDescription className="text-[10.5px] text-muted-foreground/90 dark:text-muted-foreground/70 mt-1.5">
+                    We won&apos;t share your email with anyone else.
                   </FieldDescription>
                 </Field>
+
                 <Field>
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <FieldLabel
+                    htmlFor="password"
+                    className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80 mb-1 block"
+                  >
+                    Password
+                  </FieldLabel>
                   <Input
                     id="password"
                     name="password"
                     type="password"
-                    className="bg-background/50"
+                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
-                  <FieldDescription>
+                  <FieldDescription className="text-[10.5px] text-muted-foreground/90 dark:text-muted-foreground/70 mt-1.5">
                     Must be at least 8 characters long.
                   </FieldDescription>
                 </Field>
+
                 <Field>
-                  <FieldLabel htmlFor="confirm-password">
+                  <FieldLabel
+                    htmlFor="confirm-password"
+                    className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80 mb-1 block"
+                  >
                     Confirm Password
                   </FieldLabel>
                   <Input
                     id="confirm-password"
                     name="confirm-password"
-                    className="bg-background/50"
                     type="password"
+                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
-                  <FieldDescription>
-                    Please confirm your password.
+                </Field>
+
+                <Field className="pt-4">
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="w-full h-12 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors tracking-wide"
+                  >
+                    {isPending ? "Setting up..." : "Create Account"}
+                  </Button>
+                  <FieldDescription className="text-center mt-6 text-sm">
+                    Already have an account?{" "}
+                    <Link
+                      href="/login"
+                      className="text-primary hover:text-primary/80 transition-colors"
+                    >
+                      Login
+                    </Link>
                   </FieldDescription>
                 </Field>
-                <FieldGroup>
-                  <Field className="pt-2">
-                    <Button
-                      type="submit"
-                      className="w-full shadow-lg shadow-primary/20"
-                      disabled={isPending}
-                    >
-                      {isPending ? "Setting up..." : "Create Account"}
-                    </Button>
-                    <FieldDescription className="text-center mt-4">
-                      Already have an account?{" "}
-                      <Link
-                        href="/login"
-                        className="text-primary hover:underline"
-                      >
-                        Login
-                      </Link>
-                    </FieldDescription>
-                  </Field>
-                </FieldGroup>
               </FieldGroup>
 
               {/* Error messages remain attached to the bottom of the form */}
               {state?.error && (
-                <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-center">
+                <div className="mt-6 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-center">
                   <p className="text-sm font-medium text-destructive">
                     {state.error}
                   </p>

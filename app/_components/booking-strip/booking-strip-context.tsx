@@ -43,6 +43,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
 }
 
 export function useBooking() {
+  console.log("Is this used anywhere?");
   const context = useContext(BookingContext);
   if (!context)
     throw new Error("useBooking must be used within BookingProvider");

@@ -25,7 +25,7 @@ export function FormField({
         type={type}
         id={name}
         name={name}
-        className="w-full bg-transparent border border-border/50 rounded-lg px-4 py-3.5 text-sm text-foreground focus:outline-none focus:border-foreground/50 focus:ring-1 focus:ring-foreground/50 transition-all duration-300 placeholder:text-muted-foreground/30"
+        className="w-full bg-transparent border border-muted-foreground/20 dark:border-border/60 rounded-md px-4 h-12 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-300 placeholder:text-muted-foreground/30"
         placeholder={placeholder}
         defaultValue={defaultValue}
       />

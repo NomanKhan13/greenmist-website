@@ -3,12 +3,14 @@ import privateDining from "@/public/private-dining.png";
 import valleyTrek from "@/public/valley-trek.png";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 
 export default function Experiences() {
   const experiences = [
     {
       id: 1,
-      title: "Forest Trails Trail",
+      title: "Forest Trails",
       description:
         "Wake up to fresh mountain air and walk alongside our local guides through generations-old tea plantations. Learn the craft of tea plucking and end your morning with a fresh-brewed cup of tea as the mist lifts over the valley.",
       tags: ["Guided Tour", "Nature Photography", "Heritage"],
@@ -17,7 +19,7 @@ export default function Experiences() {
     },
     {
       id: 2,
-      title: "Outdoor Dining Experience or Dine in Nature",
+      title: "Dine in Nature",
       description:
         "A unique dining experience set against the backdrop of the Western Ghats. Enjoy a customized menu of Kerala’s finest breathtaking flavors, served in total privacy as the sun sets over the hills.",
       tags: ["Culinary", "Couples", "Absolute Seclusion"],
@@ -38,18 +40,18 @@ export default function Experiences() {
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
       {/* Hero Section */}
-      <section className="relative h-[55vh] flex items-center justify-center overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-[url('/images/experiences-hero.jpg')] bg-cover bg-center opacity-30"></div>
-        <div className="absolute inset-0 bg-linear-to-t from-background to-transparent"></div>
+      <section className="relative h-[65vh] flex items-center justify-center overflow-hidden border-b border-border/40">
+        <div className="absolute inset-0 bg-[url('/images/experiences-hero.jpg')] bg-cover bg-center opacity-40 mix-blend-luminosity"></div>
+        <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-transparent"></div>
 
-        <div className="relative z-10 text-center space-y-6 px-4 mt-12">
-          <p className="text-primary text-xs md:text-sm font-semibold tracking-[0.25em] uppercase">
+        <div className="relative z-10 text-center space-y-6 px-4 mt-12 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+          <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
             Curated Moments
           </p>
-          <h1 className="text-5xl md:text-7xl font-serif text-foreground tracking-tight">
+          <h1 className="text-5xl md:text-6xl lg:text-8xl font-serif text-foreground tracking-tight">
             The Magic of Munnar.
           </h1>
-          <p className="text-muted-foreground max-w-lg mx-auto text-lg md:text-xl font-light">
+          <p className="text-muted-foreground max-w-2xl mx-auto text-lg md:text-xl font-light">
             Discover experiences crafted to reconnect you with nature, culture,
             and yourself.
           </p>
@@ -57,36 +59,42 @@ export default function Experiences() {
       </section>
 
       {/* Experience List */}
-      <section className="max-w-7xl mx-auto px-6 py-24 space-y-24 md:space-y-32">
+      <section className="max-w-7xl mx-auto px-6 py-24 md:py-32 space-y-32 md:space-y-40">
         {experiences.map((exp) => (
           <div
             key={exp.id}
-            className={`flex flex-col gap-10 md:gap-20 items-center ${exp.reverse ? "md:flex-row-reverse" : "md:flex-row"}`}
+            className={`flex flex-col gap-12 md:gap-20 items-center ${exp.reverse ? "md:flex-row-reverse" : "md:flex-row"}`}
           >
             {/* Image Side */}
-            <div className="w-full md:w-1/2 aspect-video md:aspect-4/3 bg-card rounded-2xl overflow-hidden relative border border-border">
+            <div className="w-full md:w-1/2 aspect-[4/3] bg-muted rounded-2xl overflow-hidden relative border border-border/50 shadow-xl">
               <Image
                 fill
                 placeholder="blur"
                 src={exp.image}
                 alt={exp.title}
-                className="object-cover w-full h-full opacity-80 hover:opacity-100 transition-opacity duration-500"
+                className="object-cover w-full h-full opacity-90 hover:opacity-100 hover:scale-105 transition-all duration-700"
               />
             </div>
 
             {/* Content Side */}
             <div className="w-full md:w-1/2 space-y-6 md:px-8">
-              <div className="flex flex-wrap gap-3 mb-4">
-                {exp.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3 py-1 text-xs text-muted-foreground border border-border rounded-full tracking-wide bg-muted/30"
-                  >
-                    {tag}
-                  </span>
+              {/* Refined Tags matching the property cards */}
+              <div className="flex flex-wrap items-center gap-2 mb-6">
+                {exp.tags.map((tag, index) => (
+                  <div key={tag} className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
+                      {tag}
+                    </span>
+                    {index < exp.tags.length - 1 && (
+                      <span className="text-muted-foreground/30 text-[10px]">
+                        •
+                      </span>
+                    )}
+                  </div>
                 ))}
               </div>
-              <h2 className="text-3xl md:text-4xl font-serif text-foreground">
+
+              <h2 className="text-4xl md:text-5xl font-serif text-foreground leading-tight">
                 {exp.title}
               </h2>
               <p className="text-muted-foreground leading-relaxed text-lg font-light">
@@ -98,16 +106,23 @@ export default function Experiences() {
       </section>
 
       {/* CTA Footer */}
-      <section className="bg-card border-t border-border py-24 text-center px-6">
-        <h2 className="text-3xl md:text-4xl font-serif text-foreground mb-8">
+      <section className="border-t border-border/40 py-32 text-center px-6">
+        <h2 className="text-4xl md:text-5xl font-serif text-foreground mb-12">
           Ready for retreat?
         </h2>
         <Link
           href="/stays"
-          className="inline-block bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded font-medium transition-colors duration-200 tracking-wide"
+          className="inline-flex items-center justify-center h-12 px-8 rounded-lg shadow-lg transition-all bg-foreground text-background hover:bg-primary hover:text-primary-foreground group"
         >
-          {" "}
-          Explore Our Retreats
+          <span className="font-medium tracking-wide text-sm">
+            Explore Our Retreats
+          </span>
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            strokeWidth={2}
+            className="ml-3 transition-transform group-hover:translate-x-1"
+          />
         </Link>
       </section>
     </div>

@@ -27,39 +27,48 @@ export function LoginForm({
   const searchParams = useSearchParams();
   const message = searchParams.get("message") || null;
   const [state, formAction, isPending] = useActionState(handleLogin, null);
+
   return (
     <div className={cn("relative flex flex-col gap-6", className)} {...props}>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-primary/10 blur-[100px] rounded-full pointer-events-none -z-10" />
-
-      <Card className="border-border/50 bg-card/40 backdrop-blur-sm shadow-2xl relative z-10">
-        <CardHeader>
-          <CardTitle className="font-serif text-2xl">
+      <Card className="bg-transparent border-0 shadow-none ring-0">
+        <CardHeader className="px-0 pt-0 text-center">
+          <CardTitle className="font-serif text-3xl tracking-wide">
             Login to your account
           </CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
+          <CardDescription className="text-muted-foreground mt-2">
+            Enter your email below to access your retreats.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0 py-4">
           <form action={formAction}>
-            <FieldGroup>
+            <FieldGroup className="space-y-3">
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel
+                  className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80 mb-1 block"
+                  htmlFor="email"
+                >
+                  Email
+                </FieldLabel>
                 <Input
                   id="email"
                   name="email"
                   type="email"
                   placeholder="m@example.com"
                   required
-                  className="bg-background/50"
+                  className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                 />
               </Field>
               <Field>
-                <div className="flex items-center">
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                <div className="flex items-center justify-between mb-1">
+                  <FieldLabel
+                    className="text-xs uppercase tracking-widest text-muted-foreground dark:text-muted-foreground/80"
+                    htmlFor="password"
+                  >
+                    Password
+                  </FieldLabel>
                   <a
                     href="#"
-                    className="ml-auto inline-block text-sm text-muted-foreground underline-offset-4 hover:text-primary transition-colors"
+                    className="text-xs text-muted-foreground underline-offset-4 hover:text-primary transition-colors"
                   >
                     Forgot your password?
                   </a>
@@ -69,37 +78,38 @@ export function LoginForm({
                   name="password"
                   type="password"
                   required
-                  className="bg-background/50"
+                  className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                 />
               </Field>
-              <Field className="pt-2">
+              <Field className="pt-4">
                 <Button
                   disabled={isPending}
                   type="submit"
-                  className="w-full shadow-lg shadow-primary/20"
+                  className="w-full h-12 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors tracking-wide"
                 >
-                  {isPending ? "Logging in..." : "Login"}
+                  {isPending ? "Authenticating..." : "Login"}
                 </Button>
-                <FieldDescription className="text-center mt-4">
+                <FieldDescription className="text-center mt-6 text-sm">
                   Don&apos;t have an account?{" "}
                   <Link
                     href="/register"
-                    className="text-primary hover:underline"
+                    className="text-primary hover:text-primary/80 transition-colors"
                   >
                     Register
                   </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>
+
             {state?.error && (
-              <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-center">
+              <div className="mt-6 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-center">
                 <p className="text-sm font-medium text-destructive">
                   {state.error}
                 </p>
               </div>
             )}
             {!state?.error && message && (
-              <div className="mt-8 py-4 px-1.5 border border-border rounded-md text-center">
+              <div className="mt-6 p-3 border border-border rounded-md text-center">
                 <p className="text-sm font-medium text-foreground">{message}</p>
               </div>
             )}

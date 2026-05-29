@@ -20,6 +20,7 @@ import { format, isValid } from "date-fns";
 import useBookingSearch from "../useBookingSearch";
 import { DateField } from "./date-field";
 import { GuestSelector } from "./guest-selector";
+import { PrimaryButton } from "../Buttons";
 
 export function BookingStrip({
   defaultCheckIn,
@@ -75,7 +76,7 @@ export function BookingStrip({
         className="
     flex flex-col lg:flex-row items-stretch gap-0 overflow-hidden
     rounded-2xl
-    bg-background/80 dark:bg-card/95
+    bg-secondary/90 dark:bg-card/95
     backdrop-blur-xl
     border border-border/60
     shadow-lg
@@ -84,6 +85,7 @@ export function BookingStrip({
       >
         <DateField
           label="Check-in"
+          tagFor="date-from"
           icon={
             <HugeiconsIcon
               icon={Calendar01Icon}
@@ -98,7 +100,7 @@ export function BookingStrip({
               <Button
                 variant="ghost"
                 id="date-from"
-                className="w-full justify-between font-normal text-base h-auto py-1 px-2 hover:bg-transparent text-card-foreground"
+                className="w-full justify-between font-normal text-base h-auto py-1 px-2  text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
               >
                 <span className="font-medium">
                   {dateFrom ? format(dateFrom, "MMM dd yyyy") : "Pick a date"}
@@ -134,6 +136,7 @@ export function BookingStrip({
 
         <DateField
           label="Check-out"
+          tagFor="date-to"
           icon={
             <HugeiconsIcon
               icon={Calendar01Icon}
@@ -148,7 +151,7 @@ export function BookingStrip({
               <Button
                 variant="ghost"
                 id="date-to"
-                className="w-full justify-between font-normal text-base h-auto py-1 px-2 hover:bg-transparent text-card-foreground"
+                className="w-full justify-between font-normal text-base h-auto py-1 px-2  text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
               >
                 <span className="font-medium">
                   {dateTo
@@ -196,9 +199,9 @@ export function BookingStrip({
         />
 
         {/* Search Button */}
-        <div className="p-4 lg:p-3 flex items-center justify-center lg:justify-end">
+        {/* <div className="p-4 lg:p-3 flex items-center justify-center lg:justify-end">
           <Button
-            className="w-full lg:w-48 h-full p-4 lg:py-0 rounded-lg text-base font-semibold gap-2 cursor-pointer disabled:brightness-50"
+            className="w-full lg:w-48 h-full p-4 lg:py-0 rounded-lg text-base font-semibold gap-2 cursor-pointer brightness-90 disabled:brightness-50"
             size="lg"
             disabled={isSearchButtonDisabled}
             onClick={() => {
@@ -223,8 +226,18 @@ export function BookingStrip({
               />
             )}
 
-            {isSearchUpdated ? "Updating..." : "Update Search"}
+            {isSearchUpdated ? "Searching..." : "Search Stays"}
           </Button>
+        </div> */}
+        <div className="p-4 lg:p-3 flex items-center justify-center lg:justify-end">
+          <PrimaryButton
+            isDisabled={isSearchButtonDisabled}
+            clickFn={() => {
+              handleIsSearchUpdated();
+              handleAvailabilitySearch(dateFrom, dateTo, guestCount);
+            }}
+            isPending={isSearchUpdated}
+          />
         </div>
       </div>
     </div>

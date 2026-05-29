@@ -121,7 +121,7 @@ export async function handlePasswordChange(prevState: any, formData: FormData) {
   const currentPassword = formData.get("current-password")?.toString();
   const newPassword = formData.get("new-password")?.toString();
 
-  if (!currentPassword || !newPassword)
+  if (!currentPassword?.trim() || !newPassword?.trim())
     return {
       success: false,
       error: "Both current password and new password are required.",

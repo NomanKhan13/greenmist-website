@@ -28,14 +28,13 @@ export default async function PropertyHighlights() {
           description="Each retreat is uniquely designed to blend seamlessly with nature. Discover your perfect high-altitude escape to Munnar."
         />
 
-        {/* Note - Used article tag for better semantic HTML */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 md:gap-8 lg:gap-12 mb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
           {stays.map((stay) => (
             <article
               key={stay.id}
               className="group flex flex-col cursor-pointer"
             >
-              <div className="relative w-full aspect-video lg:aspect-4/5 mb-6 overflow-hidden rounded-xl bg-muted">
+              <div className="relative w-full aspect-video lg:aspect-4/5 mb-4 sm:mb-6 overflow-hidden rounded-2xl bg-muted">
                 <Image
                   src={`${SUPABASE_BASE_IMG_URL}${stay.thumbnail}`}
                   alt={`View of ${stay.name}`}
@@ -51,58 +50,48 @@ export default async function PropertyHighlights() {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2 mb-4">
-                {stay.highlights.slice(3).map((highlight: string) => (
-                  <span
-                    key={highlight}
-                    className="text-xs font-medium text-muted-foreground bg-secondary px-2 py-1 rounded-md"
-                  >
-                    {highlight}
-                  </span>
-                ))}
-              </div>
-
-              <h3 className="font-serif text-2xl font-medium mb-3">
+              <h3 className="font-serif text-2xl font-medium mb-2 sm:mb-3">
                 {stay.name}
               </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed mb-6 grow">
+              <p className="text-muted-foreground text-sm leading-relaxed mb-4 sm:mb-6 grow">
                 {stay.description}
               </p>
 
-              <div className="flex items-center justify-between border-t border-border pt-4 mt-auto">
+              <div className="flex items-center justify-between border-t border-border dark:border-border/60 pt-3 sm:pt-4 mt-auto">
                 <div>
-                  <span className="text-xs text-muted-foreground uppercase tracking-wider block">
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest block mb-1">
                     Starting from
                   </span>
-                  <span className="font-medium">
+                  <span className="font-serif text-2xl">
                     {formatter(stay.startsFrom)}{" "}
-                    <span className="text-xs text-muted-foreground font-normal">
+                    <span className="text-sm text-muted-foreground font-sans font-normal">
                       / night
                     </span>
                   </span>
                 </div>
 
+                {/* REFINED EXPLORE LINK */}
                 <Link
                   href={`/stays/${stay.slug}`}
-                  className="inline-flex items-center text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                  className="group/link inline-flex items-center text-[11px] uppercase tracking-[0.2em] font-semibold text-foreground hover:text-muted-foreground transition-colors"
                 >
                   Explore
                   <HugeiconsIcon
                     icon={ArrowRight02Icon}
                     strokeWidth={1.5}
                     color="currentColor"
-                    className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1"
-                  />{" "}
+                    className="ml-2 h-4 w-4 transition-transform group-hover/link:translate-x-1"
+                  />
                 </Link>
               </div>
             </article>
           ))}
         </div>
 
-        <div className="flex justify-center border-t border-border pt-12">
+        <div className="flex justify-center border-t border-border dark:border-border/60 pt-8 sm:pt-12">
           <Button
             variant="secondary"
-            className="rounded-lg py-6 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring text-background bg-foreground/85 shadow-sm transition-colors hover:bg-foreground/90"
+            className="rounded-lg bg-foreground/20 dark:text-secondary-foreground dark:bg-secondary h-12 px-8 text-sm font-medium tracking-wide hover:brightness-90"
             asChild
           >
             <Link href="/stays">Compare All Retreats</Link>

@@ -28,7 +28,7 @@ export default function ProfileSidebar() {
               href={tab.href}
               className={`w-full text-center md:text-left px-3 py-2.5 rounded-lg text-sm transition-colors duration-200 ${
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" // Active state uses exact theme accents
+                  ? "bg-foreground/10 dark:bg-sidebar-accent text-sidebar-accent-foreground font-medium" // Active state uses exact theme accents
                   : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground" // Hover states
               }`}
             >
