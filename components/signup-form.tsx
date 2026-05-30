@@ -65,7 +65,7 @@ export function SignupForm({
           ) : (
             /* --- FORM STATE --- */
             <form action={formAction}>
-              <FieldGroup className="space-y-3">
+              <FieldGroup className="space-y-3 px-1">
                 <Field>
                   <FieldLabel
                     htmlFor="name"
@@ -78,7 +78,7 @@ export function SignupForm({
                     name="fullName"
                     type="text"
                     placeholder="John Doe"
-                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
+                    className="bg-transparent border-border dark:border-border/60 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
                 </Field>
@@ -95,7 +95,7 @@ export function SignupForm({
                     name="email"
                     type="email"
                     placeholder="m@example.com"
-                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
+                    className="bg-transparent border-border dark:border-border/60 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
                   <FieldDescription className="text-[10.5px] text-muted-foreground/90 dark:text-muted-foreground/70 mt-1.5">
@@ -114,7 +114,7 @@ export function SignupForm({
                     id="password"
                     name="password"
                     type="password"
-                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
+                    className="bg-transparent border-border dark:border-border/60 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
                   <FieldDescription className="text-[10.5px] text-muted-foreground/90 dark:text-muted-foreground/70 mt-1.5">
@@ -133,7 +133,7 @@ export function SignupForm({
                     id="confirm-password"
                     name="confirm-password"
                     type="password"
-                    className="bg-transparent border-border dark:border-border/50 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
+                    className="bg-transparent border-border dark:border-border/60 h-12 rounded-md focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-all duration-300"
                     required
                   />
                 </Field>
