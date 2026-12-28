@@ -1,0 +1,21 @@
+{
+  "project": "greenmist-website",
+  "mode": "brownfield",
+  "milestone": 1,
+  "workflow": {
+    "research": true,
+    "plan_check": true,
+    "verifier": true,
+    "auto_commit": false
+  },
+  "testing": {
+    "unit_runner": "vitest",
+    "e2e_runner": "playwright",
+    "configured": false
+  },
+  "git": {
+    "branch": "main",
+    "commit_planning_on_onboard": false
+  },
+  "created_at": "2026-12-28"
+}
