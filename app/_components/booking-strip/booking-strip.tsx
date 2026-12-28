@@ -10,38 +10,67 @@ import {
 } from "@/components/ui/popover";
 import {
   ChevronDown,
-  Search,
   Calendar01Icon,
-  Loading02Icon,
+  Location01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSearchParams } from "next/navigation";
-import { format, isValid } from "date-fns";
+import {
+  addDays,
+  addYears,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  isValid,
+  startOfDay,
+  startOfMonth,
+} from "date-fns";
 import useBookingSearch from "../useBookingSearch";
 import { DateField } from "./date-field";
 import { GuestSelector } from "./guest-selector";
+import {
+  DEFAULT_ADULTS,
+  DEFAULT_KIDS,
+} from "@/app/_lib/constants";
 import { PrimaryButton } from "../Buttons";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export function BookingStrip({
   defaultCheckIn,
   defaultCheckOut,
   navigateToPage,
+  showRetreatSelect = false,
+  retreats = [],
+  fullWidth = false,
 }: {
   defaultCheckIn: Date;
   defaultCheckOut: Date;
   navigateToPage?: string;
+  showRetreatSelect?: boolean;
+  retreats?: { name: string; slug: string }[];
+  fullWidth?: boolean;
 }) {
   const searchParams = useSearchParams();
   const [openFrom, setOpenFrom] = useState(false);
   const [openTo, setOpenTo] = useState(false);
   const [isSearchUpdated, setIsSearchUpdated] = useState(false);
+  const [selectedRetreat, setSelectedRetreat] = useState<string>("all");
 
   const defaultGuests = {
-    adults: Number(searchParams.get("adults")) || 2,
-    kids: Number(searchParams.get("kids")) || 0,
+    adults: Number(searchParams.get("adults")) || DEFAULT_ADULTS,
+    kids: Number(searchParams.get("kids")) || DEFAULT_KIDS,
   };
 
-  const today = new Date();
+  const today = startOfDay(new Date());
+  const startMonth = startOfMonth(today);
+  const endMonth = endOfMonth(addYears(today, 2));
   const {
     dateFrom,
     dateTo,
@@ -56,6 +85,9 @@ export function BookingStrip({
     defaultGuests,
     navigateToPage,
   );
+  const minCheckOut = dateFrom
+    ? addDays(startOfDay(dateFrom), 1)
+    : addDays(today, 1);
   const isSearchButtonDisabled =
     !dateFrom ||
     !dateTo ||
@@ -70,8 +102,22 @@ export function BookingStrip({
     }, 1000);
   }
 
+  const nightCount =
+    dateFrom && dateTo && isValid(dateFrom) && isValid(dateTo)
+      ? differenceInCalendarDays(dateTo, dateFrom)
+      : 0;
+
   return (
-    <div className="w-full max-w-4xl mx-auto">
+    <div
+      className={cn(
+        "w-full mx-auto",
+        fullWidth
+          ? "max-w-none"
+          : showRetreatSelect
+            ? "max-w-5xl"
+            : "max-w-4xl",
+      )}
+    >
       <div
         className="
     flex flex-col lg:flex-row items-stretch gap-0 overflow-hidden
@@ -83,6 +129,38 @@ export function BookingStrip({
     shadow-black/5 dark:shadow-black/30
   "
       >
+        {showRetreatSelect && (
+          <DateField
+            label="Retreat"
+            tagFor="retreat-select"
+            icon={
+              <HugeiconsIcon
+                icon={Location01Icon}
+                size={14}
+                color="currentColor"
+                strokeWidth={1.5}
+              />
+            }
+          >
+            <Select value={selectedRetreat} onValueChange={setSelectedRetreat}>
+              <SelectTrigger
+                id="retreat-select"
+                className="w-full justify-between font-medium text-base h-auto py-1 px-2 border-0 bg-transparent shadow-none rounded-md text-card-foreground hover:bg-stone-200/75 dark:bg-transparent dark:hover:bg-muted focus-visible:ring-1"
+              >
+                <SelectValue placeholder="All Retreats" />
+              </SelectTrigger>
+              <SelectContent align="start">
+                <SelectItem value="all">All Retreats</SelectItem>
+                {retreats.map((retreat) => (
+                  <SelectItem key={retreat.slug} value={retreat.slug}>
+                    {retreat.name.replace(/^GreenMist\s+/i, "")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </DateField>
+        )}
+
         <DateField
           label="Check-in"
           tagFor="date-from"
@@ -103,7 +181,7 @@ export function BookingStrip({
                 className="w-full justify-between font-normal text-base h-auto py-1 px-2  text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
               >
                 <span className="font-medium">
-                  {dateFrom ? format(dateFrom, "MMM dd yyyy") : "Pick a date"}
+                  {dateFrom ? format(dateFrom, "MMM d, yyyy") : "Pick a date"}
                 </span>
                 <HugeiconsIcon
                   icon={ChevronDown}
@@ -115,12 +193,15 @@ export function BookingStrip({
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto overflow-hidden p-0"
+              className="w-auto overflow-hidden p-0 rounded-2xl border border-border/70 dark:border-white/10 shadow-2xl"
               align="start"
             >
               <Calendar
                 mode="single"
                 selected={dateFrom}
+                defaultMonth={dateFrom ?? today}
+                startMonth={startMonth}
+                endMonth={endMonth}
                 disabled={{ before: today }}
                 captionLayout="dropdown"
                 onSelect={(date) => {
@@ -145,6 +226,13 @@ export function BookingStrip({
               strokeWidth={1.5}
             />
           }
+          meta={
+            nightCount > 0 ? (
+              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground whitespace-nowrap tabular-nums">
+                {nightCount === 1 ? "1 night" : `${nightCount} nights`}
+              </span>
+            ) : undefined
+          }
         >
           <Popover open={openTo} onOpenChange={setOpenTo}>
             <PopoverTrigger asChild>
@@ -154,13 +242,7 @@ export function BookingStrip({
                 className="w-full justify-between font-normal text-base h-auto py-1 px-2  text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
               >
                 <span className="font-medium">
-                  {dateTo
-                    ? dateTo.toLocaleDateString("en-US", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })
-                    : "Select date"}
+                  {dateTo ? format(dateTo, "MMM d, yyyy") : "Select date"}
                 </span>
                 <HugeiconsIcon
                   icon={ChevronDown}
@@ -172,21 +254,21 @@ export function BookingStrip({
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto overflow-hidden p-0"
+              className="w-auto overflow-hidden p-0 rounded-2xl border border-border/70 dark:border-white/10 shadow-2xl"
               align="start"
             >
               <Calendar
                 mode="single"
                 selected={dateTo}
+                defaultMonth={dateTo ?? minCheckOut}
+                startMonth={startOfMonth(minCheckOut)}
+                endMonth={endMonth}
                 captionLayout="dropdown"
                 onSelect={(date) => {
                   setDateTo(date);
                   setOpenTo(false);
                 }}
-                disabled={[
-                  dateFrom ? { before: dateFrom } : { before: today },
-                  today,
-                ]}
+                disabled={{ before: minCheckOut }}
               />
             </PopoverContent>
           </Popover>
@@ -234,7 +316,12 @@ export function BookingStrip({
             isDisabled={isSearchButtonDisabled}
             clickFn={() => {
               handleIsSearchUpdated();
-              handleAvailabilitySearch(dateFrom, dateTo, guestCount);
+              handleAvailabilitySearch(
+                dateFrom,
+                dateTo,
+                guestCount,
+                showRetreatSelect ? selectedRetreat : undefined,
+              );
             }}
             isPending={isSearchUpdated}
           />

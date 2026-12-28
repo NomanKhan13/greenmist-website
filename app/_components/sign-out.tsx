@@ -9,9 +9,9 @@ export function LogoutButton() {
       <Button
         type="submit"
         variant="ghost"
-        className="cursor-pointer w-full rounded-lg px-3 py-2.5 justify-start bg-destructive/10 sm:bg-transparent text-destructive sm:text-inherit hover:bg-destructive/10 hover:text-destructive transition-colors duration-200"
+        className="cursor-pointer w-full rounded-lg px-3 py-2.5 justify-start text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors duration-200"
       >
-        <HugeiconsIcon icon={Logout01Icon} size={12} />
+        <HugeiconsIcon icon={Logout01Icon} size={15} strokeWidth={1.6} />
         <span>Log out</span>
       </Button>
     </form>

@@ -5,11 +5,11 @@
 
 ## Build Blockers & Architecture Integrity (Phase 1)
 
-- [ ] **ARCH-01:** Relocate all non-route exports (`BookingDataProps`, `distributeGuestsInRooms`, `sanitizeCheckoutQuery`, `buildCheckoutUrl`, `formatCurrency`, `ReservationProp`) out of `app/checkout/page.tsx`, `app/booking-success/[reference]/page.tsx`, and `app/account/reservations/page.tsx` into shared modules (`app/_utils/booking.ts`, `app/_utils/format.ts`, `app/_lib/types.ts`).
-- [ ] **ARCH-02:** Decouple `app/_lib/data-service.ts` from client components (remove unused `createClient` import from `supabase-server.ts`, add `import "server-only"`, move `UpdateReservation` availability lookup to a Server Action).
-- [ ] **ARCH-03:** Fix Next.js 16 route prop typing (`params: Promise<{ propertySlug: string }>`) in `app/stays/[propertySlug]/page.tsx` and wrap all client `useSearchParams()` consumers in `<Suspense>` boundaries.
-- [ ] **ARCH-04:** Centralize shared constants (`TAX_RATE`, occupancy/guest caps) and extract duplicated `SummaryRow`/`PriceRow` components and `formatCurrency` helper.
-- [ ] **ARCH-05:** Standardize Server Action return shapes (`{ ok: true, data } | { ok: false, error }`) and error handling across `app/_lib/data-service.ts` and `app/_lib/booking-actions.ts`.
+- [x] **ARCH-01:** Relocate all non-route exports (`BookingDataProps`, `distributeGuestsInRooms`, `sanitizeCheckoutQuery`, `buildCheckoutUrl`, `formatCurrency`, `ReservationProp`) out of `app/checkout/page.tsx`, `app/booking-success/[reference]/page.tsx`, and `app/account/reservations/page.tsx` into shared modules (`app/_utils/booking.ts`, `app/_utils/format.ts`, `app/_lib/types.ts`).
+- [x] **ARCH-02:** Decouple `app/_lib/data-service.ts` from client components (remove unused `createClient` import from `supabase-server.ts`, add `import "server-only"`, move `UpdateReservation` availability lookup to a Server Action).
+- [x] **ARCH-03:** Fix Next.js 16 route prop typing (`params: Promise<{ propertySlug: string }>`) in `app/stays/[propertySlug]/page.tsx` and wrap all client `useSearchParams()` consumers in `<Suspense>` boundaries.
+- [x] **ARCH-04:** Centralize shared constants (`TAX_RATE`, occupancy/guest caps) and extract duplicated `SummaryRow`/`PriceRow` components and `formatCurrency` helper.
+- [x] **ARCH-05:** Standardize Server Action return shapes (`{ ok: true, data } | { ok: false, error }`) and error handling across `app/_lib/data-service.ts` and `app/_lib/booking-actions.ts`.
 
 ## Booking & Account Correctness Bugs (Phase 2)
 

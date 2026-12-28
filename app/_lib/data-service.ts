@@ -1,15 +1,17 @@
+import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { supabase } from "./supabase";
-import { ReservationData } from "../_components/checkout/checkout";
-import { createClient } from "./supabase-server";
+import { ActionResult, ReservationData } from "./types";
+import { MAX_CHILDREN_PER_ADULT } from "./constants";
 
-export async function getProperties() {
+export const getProperties = cache(async () => {
   const { data: properties, error } = await supabase
     .from("properties")
     .select("*");
   if (error) throw new Error("Failed to load properties");
   return properties;
-}
+});
 
 export async function getProperties2(checkIn: string, checkOut: string) {
   const { data, error } = await supabase.rpc("get_available_properties", {
@@ -57,8 +59,11 @@ export async function getRoomTypes2(
     p_guest_count: Number(guestCount.adults + guestCount.kids),
     p_property_id: propertyId,
   });
-  if (error) console.error(error);
-  else return data;
+  if (error) {
+    console.error("Failed to load available rooms:", error);
+    throw new Error("Failed to load available rooms");
+  }
+  return data ?? [];
 }
 
 export async function getRoomDetails(roomSlug: string | undefined | null) {
@@ -96,9 +101,9 @@ export async function checkAvailability(
    * So, if the number of children exceeds twice the number of adults, we should throw an error.
    */
 
-  if (Number(guests.children) > Number(guests.adults) * 2) {
+  if (Number(guests.children) > Number(guests.adults) * MAX_CHILDREN_PER_ADULT) {
     throw new Error(
-      "Each adult can accompany up to 2 children. Please adjust your guest count.",
+      `Each adult can accompany up to ${MAX_CHILDREN_PER_ADULT} children. Please adjust your guest count.`,
     );
   }
 
@@ -166,15 +171,21 @@ export async function getCheckoutRoom(
   return data;
 }
 
-export async function createBooking(bookingData: ReservationData) {
+export async function createBooking(
+  bookingData: ReservationData,
+): Promise<ActionResult<ReservationData & { id?: string }>> {
   const { data: booking, error } = await supabase
     .from("bookings")
     .insert([bookingData])
     .select()
     .single();
 
-  console.log(error);
-  return { booking, error };
+  if (error || !booking) {
+    console.error("ERROR CREATING BOOKING", error);
+    return { ok: false, error: "Booking could not be created" };
+  }
+
+  return { ok: true, data: booking };
 }
 
 export async function bookingExist(bookingCode: string) {
@@ -186,17 +197,46 @@ export async function bookingExist(bookingCode: string) {
     .eq("booking_code", bookingCode)
     .single();
 
+  if (error) {
+    console.error("ERROR FETCHING BOOKING", error);
+    return null;
+  }
+
   return booking;
 }
 
 export async function existingBookedRooms(
   dates: { dateFrom: string; dateTo: string },
   roomTypeId: string | null | undefined,
-) {
-  if (!roomTypeId) return;
+): Promise<ActionResult<number>> {
+  if (!roomTypeId) {
+    return { ok: false, error: "Room type ID is required." };
+  }
 
-  const cleanCheckIn = dates.dateFrom.split("T")[0];
-  const cleanCheckOut = dates.dateTo.split("T")[0];
+  if (
+    !dates ||
+    typeof dates.dateFrom !== "string" ||
+    typeof dates.dateTo !== "string"
+  ) {
+    return {
+      ok: false,
+      error: "Valid check-in and check-out dates are required.",
+    };
+  }
+
+  const cleanCheckIn = dates.dateFrom.slice(0, 10);
+  const cleanCheckOut = dates.dateTo.slice(0, 10);
+  const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+  if (
+    !isoDate.test(cleanCheckIn) ||
+    !isoDate.test(cleanCheckOut) ||
+    cleanCheckOut <= cleanCheckIn
+  ) {
+    return {
+      ok: false,
+      error: "Valid check-in and check-out dates are required.",
+    };
+  }
 
   const { data: roomData, error: roomError } = await supabase
     .from("roomType")
@@ -204,9 +244,9 @@ export async function existingBookedRooms(
     .eq("id", roomTypeId)
     .single();
 
-  if (roomError) {
+  if (roomError || !roomData) {
     console.error("ERROR FETCHING ROOM TYPE", roomError);
-    return 0;
+    return { ok: false, error: "Failed to fetch room type details." };
   }
 
   const { data: bookingData, error: bookingError } = await supabase
@@ -219,13 +259,13 @@ export async function existingBookedRooms(
     .maybeSingle();
 
   if (bookingError) {
-    console.log("ERROR IN BOOKING COUNT", bookingError);
-    return;
+    console.error("ERROR IN BOOKING COUNT", bookingError);
+    return { ok: false, error: "Failed to check existing bookings." };
   }
 
   const bookedRoomsCount = bookingData?.sum || 0;
   const totalRooms = roomData.totalRooms || 0;
   const remainingRooms = totalRooms - bookedRoomsCount;
 
-  return remainingRooms;
+  return { ok: true, data: remainingRooms };
 }

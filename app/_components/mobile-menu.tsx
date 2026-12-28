@@ -5,18 +5,33 @@ import {
   SheetContent,
   SheetFooter,
   SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Menu01Icon, User02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { Logo } from "./header";
+import { cn } from "@/lib/utils";
 
-export function MobileMenu() {
+export function MobileMenu({
+  useDarkSurface = false,
+}: {
+  useDarkSurface?: boolean;
+}) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-full">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Open navigation menu"
+          className={cn(
+            "rounded-full transition-colors",
+            useDarkSurface &&
+              "border-white/30 bg-black/25 text-white hover:bg-white/15 hover:text-white dark:bg-black/25 dark:border-white/30 dark:hover:bg-white/15",
+          )}
+        >
           <HugeiconsIcon
             icon={Menu01Icon}
             strokeWidth={1.5}
@@ -27,6 +42,7 @@ export function MobileMenu() {
 
       <SheetContent className="flex w-full flex-col sm:max-w-md">
         <SheetHeader className="mt-2 flex items-start">
+          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
           <Logo />
         </SheetHeader>
 

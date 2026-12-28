@@ -1,33 +1,50 @@
 "use client";
-import { ReservationProp } from "@/app/account/reservations/page";
+import { ReservationProp } from "@/app/_lib/types";
+import { formatCurrency } from "@/app/_utils/format";
 import { Button } from "@/components/ui/button";
-import { ArrowUpRight } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { format, isToday, isTomorrow, isPast, isFuture } from "date-fns";
+import {
+  differenceInCalendarDays,
+  format,
+  parseISO,
+} from "date-fns";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import clsx from "clsx";
 
-function checkBookingStatus(check_in: string) {
-  const myDate = new Date(check_in);
+function checkBookingStatus(check_in: string, todayIso: string) {
+  const checkInIso = check_in.slice(0, 10);
+  const diffDays = differenceInCalendarDays(
+    parseISO(checkInIso),
+    parseISO(todayIso),
+  );
 
-  if (isToday(myDate)) {
+  if (diffDays === 0) {
     return "Today";
-  } else if (isTomorrow(myDate)) {
+  } else if (diffDays === 1) {
     return "Tomorrow";
-  } else if (isPast(myDate)) {
+  } else if (diffDays < 0) {
     return "Past";
-  } else if (isFuture(myDate)) {
-    return "Upcoming";
   } else {
-    return "Unconfirmed";
+    return "Upcoming";
   }
+}
+
+function formatDateRange(checkIn: Date, checkOut: Date) {
+  if (checkIn.getFullYear() === checkOut.getFullYear()) {
+    return `${format(checkIn, "MMM d")} – ${format(checkOut, "MMM d, yyyy")}`;
+  }
+  return `${format(checkIn, "MMM d, yyyy")} – ${format(checkOut, "MMM d, yyyy")}`;
 }
 
 export default function ReservationCard({
   reservation,
+  todayIso,
   onDelete,
 }: {
   reservation: ReservationProp;
+  todayIso: string;
   onDelete: (id: string) => void;
 }) {
   const searchParams = useSearchParams();
@@ -40,78 +57,140 @@ export default function ReservationCard({
     window.history.pushState(null, "", newUrl);
   }
 
-  const bookingStatus = checkBookingStatus(reservation.check_in);
+  const checkInDate = parseISO(reservation.check_in.slice(0, 10));
+  const checkOutDate = parseISO(reservation.check_out.slice(0, 10));
+  const bookingStatus = checkBookingStatus(reservation.check_in, todayIso);
   const isBookingPast = bookingStatus === "Past";
-  const bookAgainUrl = Array.isArray(reservation?.properties)
-    ? reservation?.properties[0]?.slug
-    : reservation?.properties?.slug || "";
+  const nights = Math.max(1, differenceInCalendarDays(checkOutDate, checkInDate));
+
+  const propertyObj = Array.isArray(reservation.properties)
+    ? reservation.properties[0]
+    : reservation.properties;
+  const roomObj = Array.isArray(reservation.roomType)
+    ? reservation.roomType[0]
+    : reservation.roomType;
+
+  const propertyName = propertyObj?.name || "Unknown Retreat";
+  const bookAgainSlug = propertyObj?.slug || "";
+  const roomName = roomObj?.name;
+
+  const adultsCount = Number(reservation.numAdults) || 0;
+  const kidsCount = Number(reservation.numKids) || 0;
+  const guestsLabel = `${adultsCount} ${adultsCount === 1 ? "Adult" : "Adults"}${
+    kidsCount > 0 ? `, ${kidsCount} ${kidsCount === 1 ? "Kid" : "Kids"}` : ""
+  }`;
+
+  const metadata = [
+    ...(roomName ? [roomName] : []),
+    `${nights} ${nights === 1 ? "Night" : "Nights"}`,
+    guestsLabel,
+    `#${reservation.booking_code}`,
+  ];
+
+  const totalPrice =
+    reservation.totalPriceAtBooking !== undefined &&
+    reservation.totalPriceAtBooking !== null
+      ? Number(reservation.totalPriceAtBooking)
+      : null;
 
   return (
     <div
-      key={reservation.id}
-      className="relative bg-transparent border border-border/60 hover:border-foreground/30 rounded-2xl p-6 lg:p-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 transition-all duration-300"
+      className={clsx(
+        "relative rounded-2xl p-6 lg:p-7 flex flex-col gap-5 border transition-all duration-300",
+        isBookingPast
+          ? "bg-white/70 dark:bg-card/30 border-border/70 dark:border-white/[0.08] hover:border-border dark:hover:border-white/15"
+          : "bg-white dark:bg-card/60 border-primary/25 hover:border-primary/45 shadow-sm dark:shadow-lg dark:shadow-black/30",
+      )}
     >
-      <Link
-        href={`/booking-success/${reservation.booking_code}`}
-        className="absolute top-6 right-6 lg:top-8 lg:right-8 group text-[11px] text-muted-foreground hover:text-foreground transition-colors flex gap-1 items-center uppercase tracking-widest font-semibold"
-      >
-        <span>Details</span>
-        <HugeiconsIcon
-          icon={ArrowUpRight}
-          size={14}
-          color="currentColor"
-          strokeWidth={1.5}
-          className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition"
-        />
-      </Link>
-
-      <div className="flex flex-col gap-2 w-full lg:w-auto flex-1">
-        {/* Editorial status label */}
-        <p className="text-[11px] text-primary/90 font-semibold tracking-[0.2em] uppercase mt-1 md:mt-0">
-          {bookingStatus}
-        </p>
-
-        <div>
-          <h4 className="text-xl lg:text-2xl font-serif mb-1.5 text-foreground">
-            {Array.isArray(reservation?.properties)
-              ? reservation?.properties[0]?.name
-              : reservation?.properties?.name || "Unknown Retreat"}
-          </h4>
-          <p className="text-muted-foreground text-sm tracking-wide">
-            {format(new Date(reservation.check_in), "MMM do, yyyy")} —{" "}
-            {format(new Date(reservation.check_out), "MMM do, yyyy")}
-          </p>
+      {/* Top Row: Status & Details Link */}
+      <div className="flex items-center justify-between gap-4">
+        <div
+          className={clsx(
+            "inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase",
+            isBookingPast ? "text-muted-foreground" : "text-primary",
+          )}
+        >
+          {!isBookingPast && (
+            <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+          )}
+          <span>{bookingStatus}</span>
         </div>
+
+        <Link
+          href={`/booking-success/${reservation.booking_code}`}
+          aria-label={`View details for reservation ${reservation.booking_code} at ${propertyName}`}
+          className="group inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors uppercase tracking-[0.16em] font-semibold whitespace-nowrap"
+        >
+          <span>Details</span>
+          <HugeiconsIcon
+            icon={ArrowRight02Icon}
+            size={14}
+            color="currentColor"
+            strokeWidth={1.6}
+            className="transition-transform duration-300 group-hover:translate-x-0.5"
+          />
+        </Link>
       </div>
 
-      {/* Standardized, Premium Action Buttons */}
-      <div className="flex w-full sm:w-auto gap-3 self-end mt-4 lg:mt-0">
+      {/* Main Row: Property/Dates/Meta & Price */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h4 className="text-xl lg:text-2xl font-serif font-medium text-foreground leading-snug">
+            {propertyName}
+          </h4>
+          <p className="text-foreground/85 text-sm tabular-nums">
+            {formatDateRange(checkInDate, checkOutDate)}
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed tabular-nums">
+            {metadata.join(" · ")}
+          </p>
+        </div>
+
+        {totalPrice !== null && totalPrice > 0 && (
+          <div className="sm:text-right shrink-0">
+            <span className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-0.5">
+              Total
+            </span>
+            <span className="font-serif text-2xl text-foreground tabular-nums leading-none">
+              {formatCurrency(totalPrice)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Actions Row */}
+      <div className="flex items-center justify-end gap-3 pt-1">
         {isBookingPast ? (
           <Button
-            variant="secondary"
-            className="w-full lg:w-auto h-9 px-6 rounded-lg text-sm font-medium transition-all hover:bg-secondary/80"
+            variant="outline"
+            className="w-full sm:w-auto h-10 px-6 rounded-xl text-sm font-medium border border-foreground/20 bg-transparent hover:bg-foreground/[0.05] dark:border-white/20 dark:bg-transparent dark:hover:bg-white/[0.06] transition-all"
             asChild
           >
-            <Link href={`/stays/${bookAgainUrl}`}>Book Again</Link>
+            <Link
+              href={`/stays/${bookAgainSlug}`}
+              aria-label={`Book ${propertyName} again`}
+            >
+              Book Again
+            </Link>
           </Button>
         ) : (
           <>
-            {/* Minimalist Destructive Button */}
             <Button
               variant="ghost"
-              className="flex-1 lg:flex-none h-9 px-6 rounded-lg text-sm font-medium bg-destructive/10 lg:bg-transparent text-destructive lg:text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+              aria-label={`Cancel reservation ${reservation.booking_code} at ${propertyName}`}
+              className="flex-1 sm:flex-none h-10 px-5 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all cursor-pointer"
               onClick={() => onDelete(reservation.id)}
             >
               Cancel
             </Button>
 
-            {/* Primary Action Button (Matches the Profile page's "Save Changes") */}
             <Button
-              variant="secondary"
-              className="flex-1 lg:flex-none h-9 px-6 bg-foreground/20 dark:bg-secondary hover:brightness-90 rounded-lg text-sm font-medium transition-all"
+              variant="outline"
+              aria-label={`Modify reservation ${reservation.booking_code} at ${propertyName}`}
+              className="flex-1 sm:flex-none h-10 px-6 rounded-xl text-sm font-medium border border-foreground/25 bg-foreground/[0.02] text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary dark:border-white/25 dark:bg-white/[0.03] dark:hover:bg-primary dark:hover:text-primary-foreground dark:hover:border-primary transition-all cursor-pointer"
               onClick={() => handleUpdate(reservation.booking_code)}
             >
-              Update
+              Modify Stay
             </Button>
           </>
         )}

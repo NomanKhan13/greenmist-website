@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Loading02Icon, Search } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, Loading02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 export function PrimaryButton({
@@ -13,29 +13,35 @@ export function PrimaryButton({
 }) {
   return (
     <Button
-      className="w-full lg:w-48 h-full p-4 lg:py-0 rounded-lg text-sm tracking-wide font-medium gap-2 transition-all brightness-90 cursor-pointer disabled:opacity-50"
+      className="group w-full lg:w-auto lg:px-6 shrink-0 h-full min-h-12 py-3 lg:py-0 rounded-xl text-sm tracking-wide font-semibold gap-2 whitespace-nowrap transition-all bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99] shadow-sm cursor-pointer disabled:opacity-50"
       size="lg"
-      disabled={isDisabled}
+      disabled={isDisabled || isPending}
+      aria-busy={isPending}
       onClick={clickFn}
     >
       {isPending ? (
-        <HugeiconsIcon
-          icon={Loading02Icon}
-          size={20}
-          color="currentColor"
-          strokeWidth={2}
-          className="animate-spin"
-        />
+        <>
+          <HugeiconsIcon
+            icon={Loading02Icon}
+            size={16}
+            color="currentColor"
+            strokeWidth={2}
+            className="animate-spin"
+          />
+          <span>Checking...</span>
+        </>
       ) : (
-        <HugeiconsIcon
-          icon={Search}
-          size={20}
-          color="currentColor"
-          strokeWidth={2}
-        />
+        <>
+          <span>Check Availability</span>
+          <HugeiconsIcon
+            icon={ArrowRight02Icon}
+            size={16}
+            color="currentColor"
+            strokeWidth={2}
+            className="transition-transform duration-200 group-hover:translate-x-0.5"
+          />
+        </>
       )}
-
-      {isPending ? "Searching..." : "Search Stays"}
     </Button>
   );
 }

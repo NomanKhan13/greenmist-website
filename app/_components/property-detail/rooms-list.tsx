@@ -1,50 +1,32 @@
+import { format } from "date-fns";
 import { getAddOns, getRoomTypes2 } from "@/app/_lib/data-service";
 import RoomCard from "./room-card";
 import BookingSheet from "../booking-drawer/booking-drawer";
 import { BookingBar } from "../booking-bar";
 import { GuestCountProp } from "../useBookingSearch";
-import { distributeGuestsInRooms } from "@/app/checkout/page";
+import { RoomDetails } from "@/app/_lib/types";
+import { distributeGuestsInRooms } from "@/app/_utils/booking";
 
-export interface RoomDetails {
-  id: string;
-  name: string;
-  description: string | null;
-  ideal_for: string | null;
-  price_per_night: number;
-  thumbnail: string | null;
-  max_adults: number;
-  max_kids: number;
-  is_active: boolean;
-  slug: string;
-  size: number;
-  bed_type: string;
-  bed_count: number;
-  total_rooms: number;
-  rooms_remaining: number;
-  property_slug?: string;
-  property_id: string;
-  property_name?: string;
-}
 export default async function RoomsList({
-  propertySlug,
   selectedRoomSlug,
   checkIn,
   checkOut,
   guests,
   propertyId,
+  propertyName,
 }: {
-  propertySlug: string;
   selectedRoomSlug: string;
   checkIn: Date;
   checkOut: Date;
   guests: GuestCountProp;
   propertyId: string;
+  propertyName?: string;
 }) {
   const [roomTypes, addOns] = await Promise.all([
-    await getRoomTypes2(
+    getRoomTypes2(
       propertyId,
-      checkIn.toISOString(),
-      checkOut.toISOString(),
+      format(checkIn, "yyyy-MM-dd"),
+      format(checkOut, "yyyy-MM-dd"),
       guests,
     ),
     getAddOns(),
@@ -63,11 +45,14 @@ export default async function RoomsList({
 
     return r.slug === selectedRoomSlug && isRoomAvailable;
   });
-  console.log("Room types:", roomTypes);
+  const sortedRooms = [...roomTypes].sort(
+    (a: RoomDetails, b: RoomDetails) =>
+      Number(a.price_per_night) - Number(b.price_per_night),
+  );
 
   return (
     <div className="flex flex-col scroll-m-32" id="room-collection-section">
-      {roomTypes.map((room: RoomDetails, index: number) => {
+      {sortedRooms.map((room: RoomDetails) => {
         const roomsRequired = distributeGuestsInRooms(
           guests.adults,
           guests.kids,
@@ -78,12 +63,16 @@ export default async function RoomsList({
           <RoomCard
             key={room.slug}
             room={room}
-            index={index}
             roomsRequired={roomsRequired}
           />
         );
       })}
-      <BookingSheet roomDetails={selectedRoom} addOns={addOns} />
+      <BookingSheet
+        key={selectedRoom?.slug ?? "none"}
+        roomDetails={selectedRoom}
+        addOns={addOns}
+        propertyName={propertyName}
+      />
       <BookingBar
         name={selectedRoom?.name}
         price={selectedRoom?.price_per_night}

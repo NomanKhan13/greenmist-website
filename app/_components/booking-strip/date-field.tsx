@@ -3,6 +3,7 @@ type BookingFieldProps = {
   label: string;
   tagFor: string;
   icon: React.ReactNode;
+  meta?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -10,6 +11,7 @@ export function DateField({
   label,
   icon,
   tagFor,
+  meta,
   children,
 }: BookingFieldProps) {
   return (
@@ -18,13 +20,16 @@ export function DateField({
 "
     >
       <div className="flex flex-col gap-2">
-        <Label
-          htmlFor={tagFor}
-          className="text-xs uppercase tracking-wider text-secondary-foreground/75 dark:text-muted-foreground font-medium flex items-center gap-2"
-        >
-          {icon}
-          {label}
-        </Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label
+            htmlFor={tagFor}
+            className="text-xs uppercase tracking-wider text-secondary-foreground/75 dark:text-muted-foreground font-medium flex items-center gap-2"
+          >
+            {icon}
+            {label}
+          </Label>
+          {meta}
+        </div>
         {children}
       </div>
     </div>

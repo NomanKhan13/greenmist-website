@@ -1,6 +1,6 @@
 import { getProperties2 } from "@/app/_lib/data-service";
 import PropertyCard from "./property-card";
-import { StayOptionsBookingProps } from "@/app/stays/page";
+import { StayOptionsBookingProps } from "@/app/_lib/types";
 import { format } from "date-fns";
 
 export type PropertyProps = {

@@ -30,7 +30,12 @@ export function GuestSelector({
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isAccountsPage = pathname.startsWith("/account");
-  console.log(guestCount);
+  const adultsLabel = `${guestCount.adults} adult${guestCount.adults !== 1 ? "s" : ""}`;
+  const kidsLabel =
+    guestCount.kids > 0
+      ? `, ${guestCount.kids} kid${guestCount.kids !== 1 ? "s" : ""}`
+      : "";
+  const guestSummary = `${adultsLabel}${kidsLabel}`;
   return (
     <div
       className={cn(
@@ -60,9 +65,7 @@ export function GuestSelector({
               id="guests"
               className="w-full justify-between font-normal text-base h-auto py-1 px-2 text-card-foreground hover:bg-stone-200/75 dark:hover:bg-muted"
             >
-              <span className="font-medium">
-                {`${guestCount.adults} adult${guestCount.adults !== 1 ? "s" : ""}, ${guestCount.kids} kid${guestCount.kids !== 1 ? "s" : ""}`}
-              </span>
+              <span className="font-medium">{guestSummary}</span>
               <HugeiconsIcon
                 icon={ChevronDown}
                 size={18}
@@ -89,6 +92,7 @@ export function GuestSelector({
                 <Button
                   variant="outline"
                   size="icon-sm"
+                  aria-label="Decrease adults"
                   onClick={() => updateGuestCount("adults", false)}
                   disabled={guestCount.adults <= 1}
                 >
@@ -99,12 +103,16 @@ export function GuestSelector({
                     strokeWidth={1.5}
                   />
                 </Button>
-                <span className="px-4 m-auto font-medium min-w-8 text-center">
+                <span
+                  aria-live="polite"
+                  className="px-4 m-auto font-medium min-w-8 text-center"
+                >
                   {guestCount.adults}
                 </span>
                 <Button
                   variant="outline"
                   size="icon-sm"
+                  aria-label="Increase adults"
                   onClick={() => updateGuestCount("adults", true)}
                 >
                   <HugeiconsIcon
@@ -129,6 +137,7 @@ export function GuestSelector({
                 <Button
                   variant="outline"
                   size="icon-sm"
+                  aria-label="Decrease kids"
                   onClick={() => updateGuestCount("kids", false)}
                   disabled={guestCount.kids <= 0}
                 >
@@ -139,12 +148,16 @@ export function GuestSelector({
                     strokeWidth={1.5}
                   />
                 </Button>
-                <span className="px-4 m-auto font-medium min-w-8 text-center">
+                <span
+                  aria-live="polite"
+                  className="px-4 m-auto font-medium min-w-8 text-center"
+                >
                   {guestCount.kids}
                 </span>
                 <Button
                   variant="outline"
                   size="icon-sm"
+                  aria-label="Increase kids"
                   onClick={() => updateGuestCount("kids", true)}
                 >
                   <HugeiconsIcon

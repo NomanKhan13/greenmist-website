@@ -36,6 +36,7 @@ export default function useBookingSearch(
     startDate: Date | undefined,
     endDate: Date | undefined,
     guests: GuestCountProp,
+    retreatSlug?: string,
   ) {
     if (
       !startDate ||
@@ -53,7 +54,12 @@ export default function useBookingSearch(
     params.set("kids", guests.kids.toString());
     params.delete("room");
 
-    const destinationPath = navigateToPage ? `/${navigateToPage}` : pathname;
+    const destinationPath =
+      navigateToPage && retreatSlug && retreatSlug !== "all"
+        ? `/${navigateToPage}/${retreatSlug}`
+        : navigateToPage
+          ? `/${navigateToPage}`
+          : pathname;
     if (navigateToPage && pathname !== destinationPath) {
       router.push(`${destinationPath}?${params.toString()}`, { scroll: true });
     } else {

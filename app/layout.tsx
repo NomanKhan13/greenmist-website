@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import Header from "./_components/header";
@@ -31,7 +32,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={figtree.variable}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={figtree.variable}
+      suppressHydrationWarning
+    >
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased selection:bg-primary selection:text-primary-foreground`}
       >
@@ -41,7 +47,9 @@ export default function RootLayout({
             <Template>{children}</Template>
           </main>
           <Toaster />
-          <Footer />
+          <Suspense fallback={null}>
+            <Footer />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

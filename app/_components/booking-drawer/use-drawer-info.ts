@@ -1,12 +1,11 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { getValidDates } from "../../_utils/validation";
 import { differenceInDays, format } from "date-fns";
-import { RoomDetails } from "../property-detail/rooms-list";
-import { AddOnProps } from "./booking-drawer";
-import { customAlphabet } from "nanoid/non-secure";
+import { TAX_RATE } from "@/app/_lib/constants";
+import { AddOnProps, RoomDetails } from "@/app/_lib/types";
 
 export default function useDrawerInfo(
   roomDetails: RoomDetails,
@@ -18,7 +17,6 @@ export default function useDrawerInfo(
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const searchParams = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
 
   // --- 1. Date & Guest Logic ---
   const { checkIn, checkOut } = getValidDates(
@@ -39,8 +37,6 @@ export default function useDrawerInfo(
     if (!open) {
       const newParams = new URLSearchParams(searchParams.toString());
       newParams.delete("showBooking");
-      const newUrl = `${pathname}?${newParams.toString()}`;
-      // window.history.replaceState(null, "", newUrl);
       router.replace(`?${newParams.toString()}`, { scroll: false });
     }
   }
@@ -68,7 +64,7 @@ export default function useDrawerInfo(
         return sum + cost;
       }, 0);
 
-    const taxAmount = (rTotal + aTotal) * 0.18; // Standard Hotel GST is usually 12-18%, adjusted to 18 for safety
+    const taxAmount = (rTotal + aTotal) * TAX_RATE; // Standard Hotel GST is usually 12-18%, adjusted to 18 for safety
     const gTotal = rTotal + aTotal + taxAmount;
 
     return {

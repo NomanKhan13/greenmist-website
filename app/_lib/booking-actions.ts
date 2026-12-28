@@ -1,24 +1,57 @@
 "use server";
 import { customAlphabet } from "nanoid/non-secure";
-import { bookingExist, createBooking } from "./data-service";
+import { createBooking, existingBookedRooms } from "./data-service";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ReservationData } from "../_components/checkout/checkout";
+import { ActionResult, ReservationData } from "./types";
+import { MAX_BOOKING_ADULTS } from "./constants";
 import { createClient } from "./supabase-server";
+
+export async function checkRemainingRoomsAction(
+  dates: { dateFrom: string; dateTo: string },
+  roomTypeId: string | null | undefined,
+): Promise<ActionResult<number>> {
+  if (!roomTypeId || typeof roomTypeId !== "string") {
+    return { ok: false, error: "Room type ID is required." };
+  }
+  const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+  if (
+    !dates ||
+    typeof dates.dateFrom !== "string" ||
+    typeof dates.dateTo !== "string" ||
+    !isoDate.test(dates.dateFrom) ||
+    !isoDate.test(dates.dateTo) ||
+    dates.dateTo <= dates.dateFrom
+  ) {
+    return {
+      ok: false,
+      error: "Valid check-in and check-out dates are required.",
+    };
+  }
+  try {
+    return await existingBookedRooms(dates, roomTypeId);
+  } catch {
+    return { ok: false, error: "Failed to check room availability." };
+  }
+}
 
 export async function createBookingAction(
   bookingData: Omit<
     ReservationData,
     "booking_code" | "status" | "isPaid" | "guestId"
   >,
-) {
+): Promise<ActionResult<never>> {
+  const fullName = bookingData.fullName?.trim();
+  const email = bookingData.email?.trim();
+
   if (
-    !bookingData.fullName ||
-    !bookingData.email ||
+    !fullName ||
+    !email ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     !bookingData.check_in ||
     !bookingData.check_out
   )
-    return;
+    return { ok: false, error: "Missing required booking details." };
 
   const generateBookingCode = customAlphabet(
     "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
@@ -26,8 +59,11 @@ export async function createBookingAction(
   );
   const booking_code = `GM-${generateBookingCode()}`;
 
-  if (bookingData.numAdults > 10)
-    throw new Error("Cannot book for more than 10 guests.");
+  if (bookingData.numAdults > MAX_BOOKING_ADULTS)
+    return {
+      ok: false,
+      error: `Cannot book for more than ${MAX_BOOKING_ADULTS} guests.`,
+    };
 
   // console.log(bookingData.booking_code);
   // if (bookingData.booking_code) {
@@ -44,15 +80,17 @@ export async function createBookingAction(
 
   const mergedBookingData = {
     ...bookingData,
+    fullName,
+    email,
     booking_code,
     status,
     isPaid,
     guestId,
   };
 
-  const { booking, error } = await createBooking(mergedBookingData);
+  const result = await createBooking(mergedBookingData);
 
-  if (error) throw new Error("Booking could not be created");
+  if (!result.ok) return { ok: false, error: result.error };
   // do this later
   // revalidatePath(`/stays/${bookingData.slug}`)
   redirect(`/booking-success/${booking_code}`);
@@ -68,7 +106,9 @@ export async function createBookingAction(
   //      checkout(gfhf), propertyId(get from DB),
 }
 
-export async function deleteReservationAction(reservationIdToDelete: string) {
+export async function deleteReservationAction(
+  reservationIdToDelete: string,
+): Promise<ActionResult<void>> {
   const supabase = await createClient();
 
   const {
@@ -78,7 +118,7 @@ export async function deleteReservationAction(reservationIdToDelete: string) {
 
   if (authError || !user) {
     return {
-      success: false,
+      ok: false,
       error: "Only authenticated guests can delete their reservations.",
     };
   }
@@ -92,14 +132,14 @@ export async function deleteReservationAction(reservationIdToDelete: string) {
   if (deleteError) {
     console.error("Delete error:", deleteError);
     return {
-      success: false,
+      ok: false,
       error: "Failed to delete the reservation. Please try again.",
     };
   }
 
   revalidatePath(`/account/reservation`);
 
-  return { success: true };
+  return { ok: true, data: undefined };
 }
 
 export async function updateReservation(payload: {
@@ -115,7 +155,7 @@ export async function updateReservation(payload: {
   totalPriceAtBooking: number;
   updatedAt: Date;
   add_ons: { isDailyPricing: boolean; price: number; id: string }[];
-}) {
+}): Promise<ActionResult<void>> {
   try {
     const supabase = await createClient();
     const {
@@ -124,8 +164,8 @@ export async function updateReservation(payload: {
     } = await supabase.auth.getUser();
     if (authError || !user)
       return {
-        success: false,
-        message: "You must be logged in to modify a reservation.",
+        ok: false,
+        error: "You must be logged in to modify a reservation.",
       };
 
     const { error: updateError } = await supabase
@@ -137,7 +177,7 @@ export async function updateReservation(payload: {
     if (updateError) {
       console.error("Database update error:", updateError);
       return {
-        success: false,
+        ok: false,
         error: "Failed to update the reservation. Please try again.",
       };
     }
@@ -145,14 +185,14 @@ export async function updateReservation(payload: {
     revalidatePath("/account/reservations");
 
     return {
-      success: true,
-      message: "Reservation updated successfully",
+      ok: true,
+      data: undefined,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Action error:", error);
     return {
-      success: false,
-      error: error.message || "An unexpected error occurred.",
+      ok: false,
+      error: "An unexpected error occurred. Please try again.",
     };
   }
 }

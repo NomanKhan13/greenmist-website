@@ -19,51 +19,49 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import {
   addDays,
+  addYears,
   differenceInCalendarDays,
+  endOfMonth,
   format,
+  parseISO,
   startOfDay,
+  startOfMonth,
 } from "date-fns";
 import { useState, useTransition } from "react";
-import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Alert01Icon,
+  ArrowRight02Icon,
   Calendar01Icon,
   Calendar03Icon,
+  CheckmarkCircle02Icon,
   ChevronDown,
   Home04Icon,
-  PartyPopper,
   UserGroupIcon,
-  Alert01Icon, // MENTOR NOTE: Added this icon for the unavailable state
 } from "@hugeicons/core-free-icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GuestSelector } from "../booking-strip/guest-selector";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field";
 import { toast } from "sonner";
 
-import { ReservationProp } from "@/app/account/reservations/page";
-import { existingBookedRooms } from "@/app/_lib/data-service";
-import { distributeGuestsInRooms } from "@/app/checkout/page";
-import { AddOnProps } from "../booking-drawer/booking-drawer";
-import { updateReservation } from "@/app/_lib/booking-actions";
+import {
+  PriceRow,
+  SummaryRow,
+} from "@/app/_components/booking-summary/row-primitives";
+import { TAX_RATE } from "@/app/_lib/constants";
+import { AddOnProps, ReservationProp } from "@/app/_lib/types";
+import { distributeGuestsInRooms } from "@/app/_utils/booking";
+import { formatCurrency } from "@/app/_utils/format";
+import {
+  checkRemainingRoomsAction,
+  updateReservation,
+} from "@/app/_lib/booking-actions";
 import clsx from "clsx";
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-
-// MENTOR NOTE: Explicit state types prevent "boolean traps"
 type AvailabilityStatus = "idle" | "success" | "error";
+
+const VISIBLE_ADDON_COUNT = 3;
 
 export function UpdateReservation({
   reservations,
@@ -91,11 +89,11 @@ export function UpdateReservation({
     <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent side="right" className="pt-2">
         <SheetHeader>
-          <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground  mb-1">
+          <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-1">
             Manage Retreat
           </span>
-          <SheetTitle className="text-2xl md:text-3xl font-serif text-foreground">
-            Modify Reservation
+          <SheetTitle className="text-2xl md:text-3xl font-serif font-medium tracking-wide text-foreground">
+            Modify Reservation.
           </SheetTitle>
           <SheetDescription className="text-muted-foreground">
             Adjust your dates, guest count, or add experiences to your retreat.
@@ -119,53 +117,6 @@ export function UpdateReservation({
     </Sheet>
   );
 }
-function SummaryRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: IconSvgElement;
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex justify-between items-center">
-      <div className="flex items-center gap-2.5 text-muted-foreground shrink-0">
-        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
-        <span className="text-xs uppercase tracking-wider font-semibold">
-          {label}
-        </span>
-      </div>
-      <div className="text-right">{value}</div>
-    </div>
-  );
-}
-
-const PriceRow = ({
-  label,
-  value,
-  isPlus = false,
-  subtext,
-}: {
-  label: string;
-  value: string;
-  isPlus?: boolean;
-  subtext?: string;
-}) => (
-  <div className="flex justify-between items-start text-foreground">
-    <div className="flex flex-col">
-      <span className="text-sm text-muted-foreground font-medium">{label}</span>
-      {subtext && (
-        <span className="text-[10px] uppercase tracking-widest mt-1 opacity-70 text-muted-foreground">
-          {subtext}
-        </span>
-      )}
-    </div>
-    <span className="text-foreground font-medium text-sm">
-      {isPlus ? "+ " : ""} {value}
-    </span>
-  </div>
-);
 
 function ReservationEditor({
   reservation,
@@ -179,42 +130,63 @@ function ReservationEditor({
   const [isPending, startTransition] = useTransition();
   const [openFrom, setOpenFrom] = useState(false);
   const [openTo, setOpenTo] = useState(false);
+  const [showAllAddons, setShowAllAddons] = useState(false);
 
   const today = startOfDay(new Date());
+  const startMonth = startOfMonth(today);
+  const endMonth = endOfMonth(addYears(today, 2));
   const tomorrow = addDays(today, 1);
   const dayAfterTomorrow = addDays(today, 2);
 
   const from = reservation?.check_in
-    ? new Date(reservation.check_in)
+    ? startOfDay(parseISO(reservation.check_in.slice(0, 10)))
     : tomorrow;
   const to = reservation?.check_out
-    ? new Date(reservation.check_out)
+    ? startOfDay(parseISO(reservation.check_out.slice(0, 10)))
     : dayAfterTomorrow;
+
+  const isSameDaySelection = (a?: Date, b?: Date) =>
+    !!a && !!b && format(a, "yyyy-MM-dd") === format(b, "yyyy-MM-dd");
 
   const defaultGuest = {
     adults: reservation?.numAdults || 2,
     kids: reservation?.numKids || 0,
   };
 
+  const initialAddons = reservation?.add_ons || [];
+
   const [dateFrom, setDateFrom] = useState<Date | undefined>(from);
   const [dateTo, setDateTo] = useState<Date | undefined>(to);
   const [guestCount, setGuestCount] = useState(defaultGuest);
   const [isChecking, setIsChecking] = useState(false);
-
-  // MENTOR NOTE: Replaced boolean with our explicit enum status
   const [availabilityStatus, setAvailabilityStatus] =
     useState<AvailabilityStatus>("idle");
+  const [selectedAddons, setSelectedAddons] =
+    useState<{ id: string; isDailyPricing: boolean; price: number }[]>(
+      initialAddons,
+    );
 
-  const [selectedAddons, setSelectedAddons] = useState<
-    { id: string; isDailyPricing: boolean; price: number }[]
-  >(reservation?.add_ons || []);
+  const minCheckOut = dateFrom
+    ? addDays(startOfDay(dateFrom), 1)
+    : addDays(today, 1);
 
   const hasModifications = !(
-    dateFrom?.getTime() === from.getTime() &&
-    dateTo?.getTime() === to.getTime() &&
+    isSameDaySelection(dateFrom, from) &&
+    isSameDaySelection(dateTo, to) &&
     guestCount.adults === defaultGuest.adults &&
     guestCount.kids === defaultGuest.kids
   );
+
+  const initialAddonIds = initialAddons
+    .map((a) => a.id)
+    .sort()
+    .join(",");
+  const currentAddonIds = selectedAddons
+    .map((a) => a.id)
+    .sort()
+    .join(",");
+  const hasAddonChanges = initialAddonIds !== currentAddonIds;
+  const hasAnyChanges = hasModifications || hasAddonChanges;
 
   function updateGuestCount(type: "adults" | "kids", increment: boolean) {
     setGuestCount((prev) => ({
@@ -223,7 +195,7 @@ function ReservationEditor({
         ? prev[type] + 1
         : Math.max(type === "adults" ? 1 : 0, prev[type] - 1),
     }));
-    setAvailabilityStatus("idle"); // Reset to idle on change
+    setAvailabilityStatus("idle");
   }
 
   function handleAddonToggle(checked: boolean | string, addOn: AddOnProps) {
@@ -243,17 +215,17 @@ function ReservationEditor({
     }
   }
 
-  // MENTOR NOTE: Derived boolean for convenience in our UI calculations below
   const isConfirmedAvailable = availabilityStatus === "success";
 
-  const roomCapacityAdults =
-    reservation?.roomType && !Array.isArray(reservation?.roomType)
-      ? reservation?.roomType?.maxAdults
-      : 0;
-  const roomCapacityKids =
-    reservation?.roomType && !Array.isArray(reservation?.roomType)
-      ? reservation?.roomType?.maxKids
-      : 0;
+  const roomObj = !Array.isArray(reservation?.roomType)
+    ? reservation?.roomType
+    : reservation?.roomType?.[0];
+  const propertyObj = !Array.isArray(reservation?.properties)
+    ? reservation?.properties
+    : reservation?.properties?.[0];
+
+  const roomCapacityAdults = roomObj?.maxAdults || 0;
+  const roomCapacityKids = roomObj?.maxKids || 0;
 
   const roomsRequired = isConfirmedAvailable
     ? distributeGuestsInRooms(
@@ -269,33 +241,50 @@ function ReservationEditor({
 
     try {
       setIsChecking(true);
-      setAvailabilityStatus("idle"); // Clear any previous errors
+      setAvailabilityStatus("idle");
 
-      const roomId = !Array.isArray(reservation?.roomType)
-        ? reservation?.roomType?.id
-        : null;
-      const remainingRooms = await existingBookedRooms(
-        { dateFrom: dateFrom.toISOString(), dateTo: dateTo.toISOString() },
+      const roomId = roomObj?.id || null;
+      const res = await checkRemainingRoomsAction(
+        {
+          dateFrom: format(dateFrom, "yyyy-MM-dd"),
+          dateTo: format(dateTo, "yyyy-MM-dd"),
+        },
         roomId,
       );
 
+      if (!res.ok) {
+        toast.error(
+          res.error || "Could not verify availability. Please try again.",
+        );
+        setAvailabilityStatus("idle");
+        return;
+      }
+
+      const remainingRooms = res.data;
       const isDateUnchanged =
-        dateFrom.getTime() === from.getTime() &&
-        dateTo.getTime() === to.getTime();
+        isSameDaySelection(dateFrom, from) && isSameDaySelection(dateTo, to);
 
       const availableRoomsCount = isDateUnchanged
         ? Number(remainingRooms) + Number(reservation?.roomsCount || 0)
         : Number(remainingRooms);
 
-      // MENTOR NOTE: Set state based on actual math result
-      if (availableRoomsCount >= Number(roomsRequired)) {
+      const neededRooms =
+        distributeGuestsInRooms(
+          guestCount.adults,
+          guestCount.kids,
+          roomCapacityAdults,
+          roomCapacityKids,
+        ) || 0;
+
+      if (neededRooms > 0 && availableRoomsCount >= neededRooms) {
         setAvailabilityStatus("success");
       } else {
         setAvailabilityStatus("error");
       }
     } catch (error) {
       console.error("Error checking availability: ", error);
-      setAvailabilityStatus("error"); // Failsafe state
+      toast.error("Could not verify availability. Please try again.");
+      setAvailabilityStatus("idle");
     } finally {
       setIsChecking(false);
     }
@@ -308,13 +297,10 @@ function ReservationEditor({
     differenceInCalendarDays(safeDateTo, safeDateFrom),
   );
 
-  const roomPricePerNight = !Array.isArray(reservation?.roomType)
-    ? reservation?.roomType?.pricePerNight
-    : null;
-
-  const roomName = !Array.isArray(reservation?.roomType)
-    ? reservation?.roomType?.name
-    : null;
+  const roomPricePerNight = roomObj?.pricePerNight || null;
+  const roomName = roomObj?.name || null;
+  const propertyName = propertyObj?.name || null;
+  const activeRoomsCount = Math.max(1, Number(roomsRequired) || 1);
 
   const roomTotal =
     roomPricePerNight && roomsRequired
@@ -329,15 +315,50 @@ function ReservationEditor({
       ) * roomsRequired
     : 0;
 
-  const taxes = (roomTotal + addonsTotal) * 0.18;
+  const taxes = (roomTotal + addonsTotal) * TAX_RATE;
   const grandTotal = roomTotal + addonsTotal + taxes;
 
+  const originalTotal = Number(reservation.totalPriceAtBooking) || 0;
+  const priceDelta =
+    originalTotal > 0 ? Math.round(grandTotal - originalTotal) : 0;
+
+  const guestsLabel = `${guestCount.adults} ${
+    guestCount.adults === 1 ? "Adult" : "Adults"
+  }${
+    guestCount.kids > 0
+      ? `, ${guestCount.kids} ${guestCount.kids === 1 ? "Kid" : "Kids"}`
+      : ""
+  }`;
+
+  const roomRateLabel = `${
+    roomPricePerNight ? formatCurrency(roomPricePerNight) : "N/A"
+  } × ${nights} ${nights === 1 ? "night" : "nights"}${
+    activeRoomsCount > 1 ? ` × ${activeRoomsCount} rooms` : ""
+  }`;
+
+  const addonsSubtext =
+    selectedAddons.length > 0
+      ? `${selectedAddons.length} ${
+          selectedAddons.length === 1 ? "item" : "items"
+        }${activeRoomsCount > 1 ? ` · × ${activeRoomsCount} rooms` : ""}`
+      : undefined;
+
+  const visibleAddons = showAllAddons
+    ? addOnsData
+    : addOnsData.slice(0, VISIBLE_ADDON_COUNT);
+  const hiddenAddonCount = Math.max(0, addOnsData.length - VISIBLE_ADDON_COUNT);
+
+  const canConfirm =
+    !isPending &&
+    hasAnyChanges &&
+    (!hasModifications || availabilityStatus === "success");
+
   async function handleConfirmChanges() {
-    if (isPending || !dateFrom || !dateTo || !roomsRequired) return;
+    if (!canConfirm || !dateFrom || !dateTo || !roomsRequired) return;
     const payload = {
       id: reservation.id,
-      check_in: dateFrom.toISOString(),
-      check_out: dateTo.toISOString(),
+      check_in: format(dateFrom, "yyyy-MM-dd"),
+      check_out: format(dateTo, "yyyy-MM-dd"),
       numNights: nights,
       numAdults: guestCount.adults,
       numKids: guestCount.kids,
@@ -351,10 +372,10 @@ function ReservationEditor({
 
     startTransition(async () => {
       const result = await updateReservation(payload);
-      if (result.success) {
+      if (result.ok) {
         toast.success("Reservation updated successfully!");
       } else {
-        toast.error("Reservation update failed");
+        toast.error(result.error || "Reservation update failed");
       }
       onCancel();
     });
@@ -367,18 +388,22 @@ function ReservationEditor({
           {/* DATES & GUESTS SELECTION */}
           <div>
             <div className="grid sm:grid-cols-2 gap-4 pb-4">
-              <div className="flex flex-col gap-2 p-2 rounded-lg border border-muted-foreground/20 dark:border-border/60 bg-card/50">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <div className="flex flex-col gap-2 p-2.5 rounded-xl border border-border dark:border-white/15 bg-background/60">
+                <Label
+                  htmlFor="modify-check-in"
+                  className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-2 font-semibold"
+                >
                   <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-in
                 </Label>
                 <Popover open={openFrom} onOpenChange={setOpenFrom}>
                   <PopoverTrigger asChild>
                     <Button
+                      id="modify-check-in"
                       variant="ghost"
-                      className="py-1 px-2 h-auto font-medium justify-between hover:bg-stone-200/75 dark:hover:bg-muted text-left"
+                      className="py-1 px-2 h-auto font-medium justify-between hover:bg-muted text-left tabular-nums"
                     >
                       {dateFrom
-                        ? format(dateFrom, "MMM dd, yyyy")
+                        ? format(dateFrom, "MMM d, yyyy")
                         : "Select date"}
                       <HugeiconsIcon
                         icon={ChevronDown}
@@ -387,14 +412,22 @@ function ReservationEditor({
                       />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent
+                    className="w-auto p-0 rounded-2xl border border-border/70 dark:border-white/10 shadow-2xl"
+                    align="start"
+                  >
                     <Calendar
                       mode="single"
                       selected={dateFrom}
+                      defaultMonth={dateFrom ?? today}
+                      startMonth={startMonth}
+                      endMonth={endMonth}
                       disabled={{ before: today }}
+                      captionLayout="dropdown"
                       onSelect={(date) => {
                         setDateFrom(date);
                         setOpenFrom(false);
+                        setDateTo(undefined);
                         setOpenTo(true);
                         setAvailabilityStatus("idle");
                       }}
@@ -403,17 +436,21 @@ function ReservationEditor({
                 </Popover>
               </div>
 
-              <div className="flex flex-col gap-2 p-2 rounded-lg border border-muted-foreground/20 dark:border-border/60 bg-card/50">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <div className="flex flex-col gap-2 p-2.5 rounded-xl border border-border dark:border-white/15 bg-background/60">
+                <Label
+                  htmlFor="modify-check-out"
+                  className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-2 font-semibold"
+                >
                   <HugeiconsIcon icon={Calendar01Icon} size={14} /> Check-out
                 </Label>
                 <Popover open={openTo} onOpenChange={setOpenTo}>
                   <PopoverTrigger asChild>
                     <Button
+                      id="modify-check-out"
                       variant="ghost"
-                      className="h-auto font-medium justify-between hover:bg-stone-200/75 dark:hover:bg-muted py-1 px-2 text-left"
+                      className="h-auto font-medium justify-between hover:bg-muted py-1 px-2 text-left tabular-nums"
                     >
-                      {dateTo ? format(dateTo, "MMM dd, yyyy") : "Select date"}
+                      {dateTo ? format(dateTo, "MMM d, yyyy") : "Select date"}
                       <HugeiconsIcon
                         icon={ChevronDown}
                         size={16}
@@ -421,13 +458,18 @@ function ReservationEditor({
                       />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent
+                    className="w-auto p-0 rounded-2xl border border-border/70 dark:border-white/10 shadow-2xl"
+                    align="start"
+                  >
                     <Calendar
                       mode="single"
                       selected={dateTo}
-                      disabled={
-                        dateFrom ? { before: dateFrom } : { before: today }
-                      }
+                      defaultMonth={dateTo ?? minCheckOut}
+                      startMonth={startOfMonth(minCheckOut)}
+                      endMonth={endMonth}
+                      disabled={{ before: minCheckOut }}
+                      captionLayout="dropdown"
                       onSelect={(date) => {
                         setDateTo(date);
                         setOpenTo(false);
@@ -444,49 +486,63 @@ function ReservationEditor({
               updateGuestCount={updateGuestCount}
             />
 
-            <Button
-              variant="outline"
-              className="w-full h-12 rounded-lg mt-6 font-medium"
-              onClick={handleCheckAvailability}
-              disabled={isChecking || !dateFrom || !dateTo || !hasModifications}
-            >
-              {isChecking ? "Checking Availability..." : "Check Availability"}
-            </Button>
+            {hasModifications && (
+              <div className="mt-5 space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full h-11 rounded-xl border border-foreground/25 bg-foreground/[0.02] hover:bg-foreground/[0.06] dark:border-white/25 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] font-medium cursor-pointer"
+                  onClick={handleCheckAvailability}
+                  disabled={isChecking || !dateFrom || !dateTo}
+                >
+                  {isChecking
+                    ? "Checking Availability..."
+                    : "Check Availability"}
+                </Button>
 
-            {availabilityStatus === "success" && hasModifications && (
-              <p className="text-primary text-sm font-medium mx-2 mt-4 flex items-center gap-1.5">
-                Great news! Your new dates are available.
-                <HugeiconsIcon
-                  icon={PartyPopper}
-                  size={16}
-                  className="inline-block"
-                />
-              </p>
-            )}
+                {availabilityStatus === "success" && (
+                  <p className="text-primary text-xs font-medium flex items-center gap-1.5 px-1">
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle02Icon}
+                      size={15}
+                      strokeWidth={1.75}
+                      className="shrink-0"
+                    />
+                    New dates and guests are available.
+                  </p>
+                )}
 
-            {availabilityStatus === "error" && hasModifications && (
-              <p className="text-destructive text-sm font-medium mx-2 mt-4 flex items-center gap-1.5">
-                <HugeiconsIcon
-                  icon={Alert01Icon}
-                  size={16}
-                  className="inline-block"
-                />
-                Sorry, these dates are unavailable for your group.
-              </p>
+                {availabilityStatus === "error" && (
+                  <p className="text-destructive text-xs font-medium flex items-center gap-1.5 px-1">
+                    <HugeiconsIcon
+                      icon={Alert01Icon}
+                      size={15}
+                      strokeWidth={1.75}
+                      className="shrink-0"
+                    />
+                    Sorry, these dates are unavailable for your group.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
-          <Separator className="bg-border/50" />
+          <Separator className="bg-border/60 dark:bg-white/[0.06]" />
 
           {/* ADD-ONS SELECTION */}
           {addOnsData.length > 0 && (
             <div>
               <h3 className="text-[11px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
                 Enhance Your Stay
+                {selectedAddons.length > 0 && (
+                  <span className="text-foreground/75 dark:text-white/75 tabular-nums">
+                    {" "}
+                    · {selectedAddons.length} selected
+                  </span>
+                )}
               </h3>
 
               <div className="space-y-3">
-                {addOnsData.map((addOn) => {
+                {visibleAddons.map((addOn) => {
                   const isSelected = selectedAddons.some(
                     (a) => a.id === addOn.id,
                   );
@@ -497,8 +553,8 @@ function ReservationEditor({
                       className={clsx(
                         "cursor-pointer group flex items-start gap-4 p-4 rounded-xl border transition-all duration-300",
                         isSelected
-                          ? "border-primary/50 bg-primary/10"
-                          : "bg-transparent border-muted-foreground/20 dark:border-border/60 hover:border-border/80 hover:bg-white/[0.02]",
+                          ? "border-primary/50 bg-primary/[0.06]"
+                          : "bg-transparent border-border/80 dark:border-white/10 hover:bg-foreground/[0.02] dark:hover:bg-white/[0.025]",
                       )}
                     >
                       <Checkbox
@@ -512,23 +568,21 @@ function ReservationEditor({
 
                       <div className="flex-1 min-w-0">
                         <div className="grid grid-cols-[1fr_auto] gap-x-4 mb-1.5">
-                          <h4 className="text-[15px] leading-snug font-serif text-foreground wrap-break-words transition-colors group-hover:text-primary">
+                          <h4 className="text-[15px] leading-snug font-serif text-foreground break-words">
                             {addOn.name}
                           </h4>
 
-                          <div className="text-right">
-                            <span className="text-sm font-medium text-foreground">
-                              ₹{addOn.price.toLocaleString()}
+                          <div className="text-right whitespace-nowrap">
+                            <span className="text-sm font-medium text-foreground tabular-nums">
+                              {formatCurrency(addOn.price)}
                             </span>
-                            {addOn.isDailyPricing && (
-                              <span className="text-[10.5px] text-muted-foreground uppercase tracking-[0.15em] ml-1.5">
-                                / night
-                              </span>
-                            )}
+                            <span className="text-[10.5px] text-muted-foreground uppercase tracking-[0.12em] ml-1.5">
+                              {addOn.isDailyPricing ? "/ night" : "/ stay"}
+                            </span>
                           </div>
                         </div>
 
-                        <p className="text-xs text-muted-foreground leading-relaxed pr-2 sm:pr-8">
+                        <p className="text-xs text-muted-foreground leading-relaxed pr-2 sm:pr-6">
                           {addOn.description}
                         </p>
                       </div>
@@ -536,98 +590,128 @@ function ReservationEditor({
                   );
                 })}
               </div>
+
+              {hiddenAddonCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllAddons((prev) => !prev)}
+                  className="mt-3 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  {showAllAddons
+                    ? "Show fewer"
+                    : `Show ${hiddenAddonCount} more add-on${
+                        hiddenAddonCount === 1 ? "" : "s"
+                      }`}
+                </button>
+              )}
             </div>
           )}
 
           {/* TRIP SUMMARY & PRICE BREAKDOWN */}
           <div>
-            <div className="bg-secondary/30 dark:bg-card/20 rounded-2xl p-4 border border-muted-foreground/15 dark:border-border/60 space-y-3.5 mb-8">
+            <div className="bg-secondary/30 dark:bg-card/20 rounded-2xl p-4 border border-border/70 dark:border-white/[0.08] space-y-3.5 mb-8">
               <SummaryRow
                 icon={Calendar03Icon}
                 label="Dates"
+                labelClassName="text-xs"
                 value={
                   <span className="flex flex-col text-right">
-                    <span className="text-foreground font-medium text-sm">
-                      {format(safeDateFrom, "MMM dd")} -{" "}
-                      {format(safeDateTo, "MMM dd, yyyy")}
+                    <span className="text-foreground font-medium text-sm tabular-nums">
+                      {format(safeDateFrom, "MMM d")} –{" "}
+                      {format(safeDateTo, "MMM d, yyyy")}
                     </span>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
-                      {nights} {nights > 1 ? "Nights" : "Night"}
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5 tabular-nums">
+                      {nights} {nights === 1 ? "Night" : "Nights"}
                     </span>
                   </span>
                 }
               />
-              <Separator className="bg-muted-foreground/10 dark:bg-border/40" />
+              <Separator className="bg-border/60 dark:bg-white/[0.08]" />
               <SummaryRow
                 icon={UserGroupIcon}
                 label="Guests"
+                labelClassName="text-xs"
                 value={
                   <span className="flex flex-col text-right">
-                    <span className="text-foreground font-medium text-sm">
-                      {`${guestCount.adults} Adults`}
-                      {guestCount.kids > 0 ? `, ${guestCount.kids} Kids` : ""}
+                    <span className="text-foreground font-medium text-sm tabular-nums">
+                      {guestsLabel}
                     </span>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
-                      {roomsRequired}{" "}
-                      {roomsRequired && roomsRequired > 1 ? "Rooms" : "Room"}
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5 tabular-nums">
+                      {activeRoomsCount}{" "}
+                      {activeRoomsCount === 1 ? "Room" : "Rooms"}
                     </span>
                   </span>
                 }
               />
-              <Separator className="bg-muted-foreground/10 dark:bg-border/40" />
+              <Separator className="bg-border/60 dark:bg-white/[0.08]" />
               <SummaryRow
                 icon={Home04Icon}
-                label="Retreat"
+                label="Room"
+                labelClassName="text-xs"
                 value={
-                  <span className="text-foreground font-serif text-base">
-                    {roomName || "N/A"}
+                  <span className="flex flex-col text-right">
+                    <span className="text-foreground font-serif text-base leading-snug">
+                      {roomName || "N/A"}
+                    </span>
+                    {propertyName && (
+                      <span className="text-xs text-muted-foreground mt-0.5">
+                        {propertyName}
+                      </span>
+                    )}
                   </span>
                 }
               />
             </div>
 
             <div>
-              <h3 className="text-[11px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
+              <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-muted-foreground mb-4">
                 Price Breakdown
               </h3>
-              <div className="space-y-4 text-sm">
+              <div className="space-y-3.5 text-sm">
                 <PriceRow
-                  label={`${roomPricePerNight ? formatCurrency(roomPricePerNight) : "N/A"} x ${nights} ${nights > 1 ? "nights" : "night"}`}
+                  label={roomRateLabel}
                   value={formatCurrency(roomTotal)}
+                  labelClassName="text-sm text-muted-foreground font-medium tabular-nums"
                 />
+
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-medium">
+                    Complimentary Breakfast
+                  </span>
+                  <span className="text-foreground/75 text-xs font-medium uppercase tracking-wider">
+                    Included
+                  </span>
+                </div>
 
                 {addonsTotal > 0 && (
                   <PriceRow
                     label="Selected Add-ons"
                     value={formatCurrency(addonsTotal)}
-                    isPlus
-                    subtext={
-                      selectedAddons.length > 0
-                        ? `${selectedAddons.length} items`
-                        : undefined
-                    }
+                    subtext={addonsSubtext}
+                    labelClassName="text-sm text-muted-foreground font-medium"
                   />
                 )}
 
                 <PriceRow
-                  label="Taxes & Fees (18%)"
+                  label={`Taxes & Fees (${Math.round(TAX_RATE * 100)}%)`}
                   value={formatCurrency(taxes)}
+                  labelClassName="text-sm text-muted-foreground font-medium"
                 />
 
-                <Separator className="bg-muted-foreground/15 dark:bg-border/40 my-6" />
+                <Separator className="bg-border/60 dark:bg-white/[0.08] my-5" />
 
-                <div className="flex justify-between items-end">
-                  <span className="text-foreground font-medium text-lg">
-                    Grand Total
-                  </span>
-                  <div className="text-right">
-                    <span className="text-3xl md:text-4xl font-serif text-foreground block leading-none mb-1.5">
-                      {formatCurrency(grandTotal)}
+                <div className="flex justify-between items-center gap-4">
+                  <div>
+                    <span className="block text-foreground font-medium text-lg leading-tight">
+                      Grand Total
                     </span>
-                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <span className="block text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
                       Includes all taxes
                     </span>
                   </div>
+                  <span className="text-3xl font-serif text-foreground leading-none tabular-nums">
+                    {formatCurrency(grandTotal)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -635,19 +719,34 @@ function ReservationEditor({
         </div>
       </ScrollArea>
 
-      <SheetFooter className="mt-auto pt-6 border-t border-muted-foreground/20 dark:border-border/60">
-        <Button
-          type="submit"
-          onClick={handleConfirmChanges}
-          variant="secondary"
-          // MENTOR NOTE: They cannot confirm unless they are unmodified, or successfully modified!
-          disabled={
-            isPending || (hasModifications && availabilityStatus !== "success")
-          }
-          className="bg-foreground/90 text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-lg transition-colors duration-100"
-        >
-          {isPending ? "Updating..." : "Confirm Changes"}
-        </Button>
+      <SheetFooter className="mt-auto pt-5 pb-6 px-6 border-t border-border/70 dark:border-white/[0.08] bg-background/80 backdrop-blur-md">
+        <div className="w-full space-y-3">
+          {hasAnyChanges && priceDelta !== 0 && (
+            <p className="text-center text-xs text-muted-foreground tabular-nums">
+              Updated total:{" "}
+              <span className="text-foreground font-medium">
+                {priceDelta > 0 ? "+" : "−"}
+                {formatCurrency(Math.abs(priceDelta))}
+              </span>
+            </p>
+          )}
+          <Button
+            type="submit"
+            onClick={handleConfirmChanges}
+            disabled={!canConfirm}
+            className="w-full h-12 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99] transition-all font-medium flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span>{isPending ? "Updating..." : "Confirm Changes"}</span>
+            {!isPending && (
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                size={18}
+                strokeWidth={1.75}
+                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            )}
+          </Button>
+        </div>
       </SheetFooter>
     </>
   );

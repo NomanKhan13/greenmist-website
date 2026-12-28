@@ -1,20 +1,27 @@
 "use client";
-import { ArrowUpRight } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RoomDetails } from "./rooms-list";
+import { RoomDetails } from "@/app/_lib/types";
+import { formatCurrency } from "@/app/_utils/format";
 import useRoomSelection from "./useRoomSelection";
 import clsx from "clsx";
 
+function formatBedType(bedType: string) {
+  return bedType
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export default function RoomCard({
   room,
-  index,
   roomsRequired,
 }: {
   room: RoomDetails;
-  index: number;
   roomsRequired: number | null;
 }) {
   const isRoomAvailable =
@@ -27,13 +34,22 @@ export default function RoomCard({
     isRoomAvailable,
   );
 
+  const specs = [
+    `${room.max_adults} ${room.max_adults === 1 ? "Adult" : "Adults"}`,
+    ...(Number(room.max_kids) > 0
+      ? [`${room.max_kids} ${Number(room.max_kids) === 1 ? "Kid" : "Kids"}`]
+      : []),
+    `${Number(room.size).toLocaleString("en-IN")} sq ft`,
+    `${room.bed_count} ${formatBedType(room.bed_type)}`,
+  ];
+
   return (
     <div
       className={clsx(
-        `relative flex flex-col lg:flex-row overflow-hidden rounded-2xl border transition-all duration-500 group mb-10`,
+        "relative flex flex-col lg:flex-row overflow-hidden rounded-2xl border transition-all duration-500 group mb-10",
         isRoomSelected
           ? "border-primary/30 bg-primary/5 ring-1 ring-primary/20 shadow-lg scale-[1.01]"
-          : "border-border xl:border-border/60 bg-transparent hover:bg-secondary dark:hover:bg-secondary/30 hover:border-border/80",
+          : "border-border/70 dark:border-white/[0.08] bg-transparent hover:bg-foreground/[0.02] dark:hover:bg-white/[0.025] hover:border-border dark:hover:border-white/15",
       )}
     >
       {!isRoomAvailable && (
@@ -54,7 +70,7 @@ export default function RoomCard({
             fill
             src={room.thumbnail || "https://placehold.net/default.svg"}
             alt={room.name}
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
           />
         </div>
       </div>
@@ -84,61 +100,67 @@ export default function RoomCard({
             {room.description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground/80 mb-8">
-            <span className="font-medium">{room.max_adults} Adults</span>
-            <span className="text-muted-foreground/60">•</span>
-            <span className="font-medium">
-              {Number(room.max_kids) || "0"} Kids
-            </span>
-            <span className="text-muted-foreground/60">•</span>
-            <span className="font-medium">{room.size} sqft</span>
-            <span className="text-muted-foreground/60">•</span>
-            <span className="font-medium">
-              {room.bed_count} {room.bed_type}
-            </span>
-          </div>
+          <p className="text-[13px] font-medium text-muted-foreground/90 mb-8">
+            {specs.join(" · ")}
+          </p>
         </div>
 
         {/* Footer: Price + CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-border/60 pt-6 mt-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-2 mt-auto">
           <div>
             <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
               Starting from
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-serif font-medium text-foreground">
-                ₹{room.price_per_night.toLocaleString()}
+              <span className="text-2xl font-serif font-medium text-foreground tabular-nums">
+                {formatCurrency(room.price_per_night)}
               </span>
               <span className="text-xs text-muted-foreground">/ night</span>
             </div>
+            <span className="block text-[11px] text-muted-foreground mt-0.5">
+              incl. breakfast
+            </span>
           </div>
 
-          <Button
-            variant={isRoomSelected ? "outline" : "secondary"}
-            className={clsx(
-              "group/cta bg-foreground/90 text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-lg transition-all duration-300",
-              isRoomSelected &&
-                "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary",
+          <div className="flex flex-col items-start sm:items-end w-full sm:w-auto">
+            {isRoomAvailable && room.rooms_remaining > 0 && (
+              <span className="text-[10px] uppercase tracking-widest text-foreground/75 dark:text-white/75 font-medium pr-1 mb-2.5">
+                {room.rooms_remaining}{" "}
+                {room.rooms_remaining === 1 ? "Room" : "Rooms"} Available
+              </span>
             )}
-            disabled={!isRoomAvailable}
-            onClick={toggleRoomSelect}
-          >
-            <span className="text-sm font-medium tracking-wide">
-              {!isRoomAvailable
-                ? "Not Available"
-                : isRoomSelected
-                  ? "Selected"
-                  : "Select Room"}
-            </span>
-            {!isRoomSelected && isRoomAvailable && (
-              <HugeiconsIcon
-                icon={ArrowUpRight}
-                size={16}
-                strokeWidth={2}
-                className="ml-2 transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
-              />
-            )}
-          </Button>
+
+            <Button
+              variant="outline"
+              className={clsx(
+                "group/cta h-12 px-8 rounded-lg w-full sm:w-auto transition-all duration-300 cursor-pointer",
+                !isRoomAvailable
+                  ? "border border-border bg-transparent text-muted-foreground"
+                  : isRoomSelected
+                    ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
+                    : "border border-foreground/25 bg-foreground/[0.02] text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary dark:border-white/25 dark:bg-white/[0.03] dark:text-foreground dark:hover:bg-primary dark:hover:text-primary-foreground dark:hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary",
+              )}
+              disabled={!isRoomAvailable}
+              onClick={toggleRoomSelect}
+            >
+              <span className="text-sm font-medium tracking-wide">
+                {!isRoomAvailable
+                  ? "Not Available"
+                  : isRoomSelected
+                    ? "Selected"
+                    : "Select Room"}
+              </span>
+              {!isRoomSelected && isRoomAvailable && (
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  size={18}
+                  color="currentColor"
+                  strokeWidth={1.5}
+                  className="ml-2 transition-transform duration-300 group-hover:translate-x-0.5 group-hover/cta:translate-x-0.5"
+                />
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

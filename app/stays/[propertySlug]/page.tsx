@@ -1,12 +1,23 @@
 import PropertyHero from "@/app/_components/property-detail/property-hero";
-import PropertyHighlights from "@/app/_components/property-detail/property-highlights";
 import PropertyIntro from "@/app/_components/property-detail/property-intro";
 import PropertyRooms from "@/app/_components/property-detail/property-rooms";
 import { getPropertyDetails } from "@/app/_lib/data-service";
 import { getValidDates } from "@/app/_utils/validation";
-import { sanitizeCheckoutQuery } from "@/app/checkout/page";
+import { sanitizeCheckoutQuery } from "@/app/_utils/booking";
 import { format } from "date-fns";
 import { redirect } from "next/navigation";
+
+function isCanonicalQuery(
+  query: Record<string, string | string[] | undefined>,
+  canonicalParams: URLSearchParams,
+) {
+  const canonicalKeys = Array.from(canonicalParams.keys());
+  if (Object.keys(query).length !== canonicalKeys.length) return false;
+  return canonicalKeys.every((key) => {
+    const raw = query[key];
+    return typeof raw === "string" && raw === canonicalParams.get(key);
+  });
+}
 
 function buildRoomUrl(
   propertySlug: string,
@@ -24,14 +35,14 @@ function buildRoomUrl(
   params.set("kids", String(kids));
   if (room) params.set("room", room);
   if (showBooking) params.set("showBooking", showBooking);
-  return `/stays/${propertySlug}?${params.toString()}`;
+  return { url: `/stays/${propertySlug}?${params.toString()}`, params };
 }
 
 export default async function PropertyDetailPage({
   params,
   searchParams,
 }: {
-  params: { propertySlug: string };
+  params: Promise<{ propertySlug: string }>;
   searchParams: Promise<{ [key: string]: string }>;
 }) {
   const { propertySlug } = await params;
@@ -52,43 +63,43 @@ export default async function PropertyDetailPage({
     ? String(query?.["room"].at(0))
     : String(query?.["room"]);
 
-  const cannonicalUrl = buildRoomUrl(
+  const showBooking = query.showBooking === "true" ? "true" : undefined;
+
+  const { url: canonicalUrl, params: canonicalParams } = buildRoomUrl(
     propertySlug,
     format(checkIn, "yyyy-MM-dd"),
     format(checkOut, "yyyy-MM-dd"),
     data.adults,
     data.kids,
     data.room,
-    query.showBooking,
+    showBooking,
   );
 
-  if (
-    `/stays/${propertySlug}?${new URLSearchParams(query).toString()}` !==
-    cannonicalUrl
-  ) {
-    redirect(cannonicalUrl);
+  if (!isCanonicalQuery(query, canonicalParams)) {
+    redirect(canonicalUrl);
   }
 
   return (
-    <section className="min-h-screen bg-background text-foreground pb-32">
+    <section className="min-h-screen bg-background text-foreground pb-24 md:pb-28">
       <PropertyHero
         name={propertyDetails?.name}
         location={propertyDetails?.location}
         thumbnail={propertyDetails?.thumbnail}
         startsFrom={propertyDetails?.startsFrom}
       />
-      <div className="max-w-7xl mx-auto mt-16 px-4 md:px-12 grid gap-16 md:gap-32 lg:gap-40">
-        <PropertyIntro description={propertyDetails.description} />
+      <div className="max-w-7xl mx-auto mt-16 px-4 md:px-12 grid gap-16 md:gap-24 lg:gap-28">
+        <PropertyIntro
+          description={propertyDetails.description}
+          highlights={propertyDetails.highlights}
+        />
         <PropertyRooms
           initialCheckIn={checkIn}
           initialCheckOut={checkOut}
           initialGuest={guests}
-          propertySlug={propertySlug}
           propertyId={propertyDetails.id}
+          propertyName={propertyDetails.name}
           selectedRoomSlug={selectedRoomSlug}
         />
-
-        <PropertyHighlights highlights={propertyDetails.highlights} />
       </div>
     </section>
   );

@@ -5,35 +5,39 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft02Icon,
+  ArrowRight02Icon,
   Calendar03Icon,
   CalendarCheck2,
-  Home04Icon,
+  CalendarCheckIn01Icon,
+  Clock01Icon,
   Lightning,
-  LockPasswordIcon,
   Shield01Icon,
   UserGroupIcon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { differenceInDays, format } from "date-fns";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useReducer } from "react";
+import { unstable_rethrow } from "next/navigation";
+import React, { useReducer, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { createBookingAction } from "../../_lib/booking-actions";
-import { RoomDetails } from "../property-detail/rooms-list";
-import { BookingDataProps } from "@/app/checkout/page";
-import { formatCurrency } from "@/app/booking-success/[reference]/page";
+import { TAX_RATE } from "@/app/_lib/constants";
+import { BookingDataProps, RoomDetails } from "@/app/_lib/types";
+import { formatCurrency } from "@/app/_utils/format";
+import {
+  PriceRow,
+  SummaryRow,
+} from "@/app/_components/booking-summary/row-primitives";
 import clsx from "clsx";
-
-// ================= CONSTANTS =================
-const TAXES_RATE = 0.18;
-const SUPABASE_IMG_BASE_URL = process.env.NEXT_PUBLIC_SUPABASE_BASE_IMG_URL;
 
 // ================= TYPES =================
 type UserDetailsProps = {
   firstName: string;
   lastName: string;
   email: string;
+  phone: string;
   observations: string;
 };
 
@@ -41,33 +45,15 @@ type UserActionProps =
   | { type: "change-firstName"; data: string }
   | { type: "change-lastName"; data: string }
   | { type: "change-email"; data: string }
+  | { type: "change-phone"; data: string }
   | { type: "change-observations"; data: string };
-
-export type ReservationData = {
-  numNights: number;
-  observations: string;
-  numAdults: number;
-  roomsCount: number;
-  basePriceAtBooking: number;
-  addOnsAtBooking: number;
-  totalPriceAtBooking: number;
-  room_type_id: string;
-  check_in: Date;
-  check_out: Date;
-  property_id: string;
-  booking_code: string;
-  status: string;
-  isPaid: boolean;
-  guestId: string | null;
-  email: string;
-  fullName: string;
-};
 
 // ================= REDUCER =================
 const initialState: UserDetailsProps = {
   firstName: "John",
   lastName: "Doe",
   email: "testuser101@gmail.com",
+  phone: "",
   observations: "",
 };
 
@@ -80,12 +66,20 @@ function userReducer(
   if (action.type === "change-lastName")
     return { ...state, lastName: action.data };
   if (action.type === "change-email") return { ...state, email: action.data };
+  if (action.type === "change-phone") return { ...state, phone: action.data };
   if (action.type === "change-observations")
     return { ...state, observations: action.data };
   return state;
 }
 
 // ================= MAIN COMPONENT =================
+
+type GuestFormErrors = {
+  fullName?: string;
+  email?: string;
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function CheckoutPage({
   roomData,
@@ -107,10 +101,23 @@ export default function CheckoutPage({
       userData?.full_name?.split(" ").slice(1).join(" ") ||
       initialState.lastName,
   });
+  const [formErrors, setFormErrors] = useState<GuestFormErrors>({});
+
+  function handleDetailChange(action: UserActionProps) {
+    dispatch(action);
+    if (
+      action.type === "change-firstName" ||
+      action.type === "change-lastName"
+    ) {
+      setFormErrors((prev) => ({ ...prev, fullName: undefined }));
+    }
+    if (action.type === "change-email") {
+      setFormErrors((prev) => ({ ...prev, email: undefined }));
+    }
+  }
 
   return (
-    // Added a subtle bg-gray-50 to light mode so the white card has a canvas to sit on
-    <div className="min-h-screen pt-24 pb-32 font-sans selection:bg-primary/30 selection:text-foreground relative bg-gray-50/50 dark:bg-background text-foreground transition-colors">
+    <div className="min-h-screen pt-24 pb-24 md:pb-28 font-sans selection:bg-primary/30 selection:text-foreground relative bg-gray-50/50 dark:bg-background text-foreground transition-colors">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
         <div className="mb-12 md:mb-16">
@@ -126,18 +133,23 @@ export default function CheckoutPage({
             />
             Return to Retreat
           </Link>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif mb-4 text-foreground">
-            Secure Your Stay
+          <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-wide leading-[1.12] mb-4 text-foreground">
+            Secure Your Stay.
           </h1>
           <p className="text-muted-foreground text-sm md:text-base tracking-wide">
             Complete your reservation details below.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* LEFT COLUMN: GUEST DETAILS */}
           <div className="lg:col-span-7">
-            <GuestForm userDetails={userDetails} onDetailChange={dispatch} />
+            <GuestForm
+              userDetails={userDetails}
+              onDetailChange={handleDetailChange}
+              errors={formErrors}
+            />
+            <ArrivalAndCancellationNote />
           </div>
 
           {/* RIGHT COLUMN: BOOKING SUMMARY */}
@@ -146,6 +158,7 @@ export default function CheckoutPage({
               roomData={roomData}
               userDetails={userDetails}
               bookingData={bookingData}
+              onValidationError={setFormErrors}
             />
           </div>
         </div>
@@ -159,24 +172,25 @@ export default function CheckoutPage({
 function GuestForm({
   userDetails,
   onDetailChange,
+  errors = {},
 }: {
   userDetails: UserDetailsProps;
-  onDetailChange: React.Dispatch<UserActionProps>;
+  onDetailChange: (action: UserActionProps) => void;
+  errors?: GuestFormErrors;
 }) {
-  // Centralized standard input classes for perfect light/dark contrast and our h-12/rounded-md rules
   const baseInputClass =
-    "w-full h-12 bg-white dark:bg-input/20 border border-muted-foreground/20 dark:border-border/60 rounded-md px-4 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-300 placeholder:text-muted-foreground/50 dark:placeholder:text-muted-foreground/30 dark:shadow-none";
+    "w-full h-12 bg-white dark:bg-input/20 border border-border dark:border-white/[0.12] rounded-md px-4 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all duration-300 placeholder:text-muted-foreground/75 dark:placeholder:text-muted-foreground/80 dark:shadow-none";
 
   return (
     <section>
-      <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-bold mb-6 border-b border-border dark:border-border/60 pb-4">
+      <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-6 border-b border-border/70 dark:border-white/[0.08] pb-4">
         Guest Information
       </h2>
       <div className="grid gap-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="flex flex-col gap-2">
             <label
-              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-semibold"
               htmlFor="firstName"
             >
               First Name
@@ -184,6 +198,9 @@ function GuestForm({
             <input
               type="text"
               id="firstName"
+              required
+              aria-invalid={!!errors.fullName}
+              aria-describedby={errors.fullName ? "fullName-error" : undefined}
               className={baseInputClass}
               placeholder="John"
               value={userDetails.firstName}
@@ -194,10 +211,15 @@ function GuestForm({
                 })
               }
             />
+            {errors.fullName && (
+              <p id="fullName-error" className="text-xs text-destructive">
+                {errors.fullName}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <label
-              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-semibold"
               htmlFor="lastName"
             >
               Last Name
@@ -218,28 +240,60 @@ function GuestForm({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label
-            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
-            htmlFor="email"
-          >
-            Email Address
-          </label>
-          <input
-            type="email"
-            id="email"
-            className={baseInputClass}
-            placeholder="johndoe@example.com"
-            value={userDetails.email}
-            onChange={(e) =>
-              onDetailChange({ type: "change-email", data: e.target.value })
-            }
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="flex flex-col gap-2">
+            <label
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-semibold"
+              htmlFor="email"
+            >
+              Email Address
+            </label>
+            <input
+              type="email"
+              id="email"
+              required
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "email-error" : undefined}
+              className={baseInputClass}
+              placeholder="johndoe@example.com"
+              value={userDetails.email}
+              onChange={(e) =>
+                onDetailChange({ type: "change-email", data: e.target.value })
+              }
+            />
+            {errors.email && (
+              <p id="email-error" className="text-xs text-destructive">
+                {errors.email}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label
+              className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-semibold"
+              htmlFor="phone"
+            >
+              Phone / WhatsApp Number
+              <span className="ml-1.5 font-normal normal-case tracking-normal text-muted-foreground/70">
+                (Optional)
+              </span>
+            </label>
+            <input
+              type="tel"
+              id="phone"
+              className={baseInputClass}
+              placeholder="+91 98765 43210"
+              value={userDetails.phone}
+              onChange={(e) =>
+                onDetailChange({ type: "change-phone", data: e.target.value })
+              }
+            />
+          </div>
         </div>
 
         <div className="flex flex-col gap-2">
           <label
-            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground/80 font-semibold"
+            className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-semibold"
             htmlFor="observations"
           >
             Special Requests
@@ -263,17 +317,62 @@ function GuestForm({
   );
 }
 
+function ArrivalAndCancellationNote() {
+  const notes = [
+    {
+      icon: Clock01Icon,
+      text: "Check-in 2:00 PM · Check-out 11:00 AM",
+    },
+    {
+      icon: CalendarCheckIn01Icon,
+      text: "Free cancellation up to 48 hours before check-in",
+    },
+    {
+      icon: Wallet01Icon,
+      text: "No payment charged today — settle directly at the retreat",
+    },
+  ];
+
+  return (
+    <div className="mt-10 pt-8 border-t border-border/60 dark:border-white/[0.06]">
+      <h3 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold mb-4">
+        Arrival &amp; Cancellation
+      </h3>
+      <ul className="space-y-3">
+        {notes.map((item) => (
+          <li
+            key={item.text}
+            className="flex items-start gap-3 text-sm text-muted-foreground"
+          >
+            <HugeiconsIcon
+              icon={item.icon}
+              size={16}
+              strokeWidth={1.5}
+              color="currentColor"
+              className="mt-0.5 shrink-0 text-foreground/65"
+            />
+            <span>{item.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function CheckoutSummaryCard({
   roomData,
   bookingData,
   userDetails,
+  onValidationError,
 }: {
   roomData: RoomDetails;
   bookingData: BookingDataProps;
   userDetails: UserDetailsProps;
+  onValidationError?: (errors: GuestFormErrors) => void;
 }) {
-  const formattedCheckIn = format(bookingData.checkIn, "MMM dd");
-  const formattedCheckOut = format(bookingData.checkOut, "MMM dd, yyyy");
+  const [isPending, startTransition] = useTransition();
+  const formattedCheckIn = format(bookingData.checkIn, "MMM d");
+  const formattedCheckOut = format(bookingData.checkOut, "MMM d, yyyy");
 
   // ================= PRICE CALCULATIONS =================
   const nights = differenceInDays(bookingData.checkOut, bookingData.checkIn);
@@ -285,13 +384,35 @@ export function CheckoutSummaryCard({
     return sum + addonPrice;
   }, 0);
   const subtotal = roomTotal + addonsTotal;
-  const taxes = subtotal * TAXES_RATE;
+  const taxes = subtotal * TAX_RATE;
   const grandTotal = subtotal + taxes;
 
+  const guestsLabel = `${bookingData.adults} ${
+    bookingData.adults === 1 ? "Adult" : "Adults"
+  }${
+    bookingData.kids > 0
+      ? `, ${bookingData.kids} ${bookingData.kids === 1 ? "Kid" : "Kids"}`
+      : ""
+  }`;
+
+  // TODO: Move phone to a dedicated public.bookings.phone column in Phase 3 migration.
+  const trimmedPhone = userDetails.phone.trim();
+  const trimmedObs = userDetails.observations.trim();
+  const combinedObservations = trimmedPhone
+    ? trimmedObs
+      ? `Phone/WhatsApp: ${trimmedPhone}\n${trimmedObs}`
+      : `Phone/WhatsApp: ${trimmedPhone}`
+    : trimmedObs;
+
   // ================= CHECKOUT DATA FOR SERVER =================
+  const trimmedFirst = userDetails.firstName.trim();
+  const trimmedLast = userDetails.lastName.trim();
+  const trimmedEmail = userDetails.email.trim();
+  const fullName = `${trimmedFirst} ${trimmedLast}`.trim();
+
   const checkoutData = {
     numNights: nights,
-    observations: userDetails.observations,
+    observations: combinedObservations,
     numAdults: bookingData.adults,
     roomsCount: bookingData.roomCount,
     basePriceAtBooking: roomTotal,
@@ -301,29 +422,55 @@ export function CheckoutSummaryCard({
     check_in: bookingData.checkIn,
     check_out: bookingData.checkOut,
     property_id: roomData.property_id,
-    email: userDetails.email,
-    fullName: `${userDetails.firstName} ${userDetails.lastName}`,
+    email: trimmedEmail,
+    fullName,
   };
-  const createBookingWithData = createBookingAction.bind(null, checkoutData);
+
+  function handleSubmit() {
+    const errors: GuestFormErrors = {};
+    if (!fullName) {
+      errors.fullName = "Please enter your name.";
+    }
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+      errors.email = "Please enter a valid email address.";
+    }
+    if (errors.fullName || errors.email) {
+      onValidationError?.(errors);
+      toast.error("Please enter your name and a valid email address.");
+      return;
+    }
+    onValidationError?.({});
+
+    startTransition(async () => {
+      try {
+        const result = await createBookingAction(checkoutData);
+        if (result && !result.ok) {
+          toast.error(result.error);
+        }
+      } catch (error) {
+        unstable_rethrow(error);
+        toast.error("Something went wrong while creating your booking.");
+      }
+    });
+  }
 
   return (
-    <div className="sticky top-32">
-      {/* Replaced bg-secondary with explicit stark white for light mode to contrast with gray canvas */}
-      <div className="bg-white dark:bg-card/20 border border-gray-200 dark:border-border/60 rounded-2xl shadow-xl dark:shadow-2xl overflow-hidden">
+    <div className="sticky top-28">
+      <div className="bg-white dark:bg-card/95 border border-border/70 dark:border-white/[0.08] rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-black/40 overflow-hidden">
         {/* Cinematic Header Image */}
         <div className="w-full h-48 relative bg-muted">
           <Image
             src={roomData.thumbnail || "https://placehold.net/default.svg"}
             alt={roomData.name}
             fill
+            sizes="(max-width: 1024px) 100vw, 460px"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent dark:from-background/90 dark:to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/10" />
           <div className="absolute bottom-4 left-6 pr-6">
-            <p className="text-[10px] text-primary font-bold tracking-widest uppercase mb-1">
+            <p className="text-[10px] text-white/80 font-semibold tracking-[0.18em] uppercase mb-1.5">
               {roomData.property_name || "GreenMist Retreat"}
             </p>
-            {/* Forced text-white here since the gradient under it is always dark */}
             <h3 className="font-serif text-2xl text-white leading-none drop-shadow-md">
               {roomData.name}
             </h3>
@@ -332,13 +479,12 @@ export function CheckoutSummaryCard({
 
         <div className="p-4 py-6 sm:p-6 md:p-8">
           <div className="flex justify-between items-center mb-6">
-            <span className="text-[11px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
               Booking Details
             </span>
-            {/* Injected brand color text-primary for light mode to give life to the "Edit" link */}
             <Link
-              href={`/stays/${roomData?.property_slug}?checkIn=${format(bookingData.checkIn, "yyyy-MM-dd")}&checkOut=${format(bookingData.checkOut, "yyyy-MM-dd")}&room=${bookingData.room}`}
-              className="text-[10px] uppercase tracking-widest text-primary hover:text-primary/80 border-b border-primary/30 dark:text-foreground dark:hover:text-muted-foreground dark:border-foreground/30 transition-colors pb-0.5"
+              href={`/stays/${roomData?.property_slug}?checkIn=${format(bookingData.checkIn, "yyyy-MM-dd")}&checkOut=${format(bookingData.checkOut, "yyyy-MM-dd")}&adults=${bookingData.adults}&kids=${bookingData.kids}&room=${bookingData.room}`}
+              className="text-[10px] uppercase tracking-widest text-foreground/75 hover:text-foreground border-b border-foreground/25 hover:border-foreground/50 transition-colors pb-0.5"
             >
               Edit
             </Link>
@@ -350,10 +496,10 @@ export function CheckoutSummaryCard({
               label="Dates"
               value={
                 <span className="flex flex-col text-right">
-                  <span className="text-foreground font-medium text-sm">
+                  <span className="text-foreground font-medium text-sm tabular-nums">
                     {formattedCheckIn} - {formattedCheckOut}
                   </span>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5 tabular-nums">
                     {nights} {nights > 1 ? "Nights" : "Night"}
                   </span>
                 </span>
@@ -364,13 +510,10 @@ export function CheckoutSummaryCard({
               label="Guests"
               value={
                 <span className="flex flex-col text-right">
-                  <span className="text-foreground font-medium text-sm">
-                    {`${bookingData.adults} Adults` +
-                      (bookingData.kids > 0
-                        ? `, ${bookingData.kids} Kids`
-                        : "")}
+                  <span className="text-foreground font-medium text-sm tabular-nums">
+                    {guestsLabel}
                   </span>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5 tabular-nums">
                     {bookingData.roomCount}{" "}
                     {bookingData.roomCount > 1 ? "Rooms" : "Room"}
                   </span>
@@ -378,33 +521,43 @@ export function CheckoutSummaryCard({
               }
             />
           </div>
-          <Separator className="bg-gray-200 dark:bg-border/50" />
+          <Separator className="bg-border/70 dark:bg-white/[0.08]" />
 
           {/* DYNAMIC PRICE BREAKDOWN */}
-          <div className="pt-4 pb-6">
-            <h3 className="text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3">
+          <div className="pt-5 pb-6">
+            <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-muted-foreground mb-4">
               Price Breakdown
             </h3>
-            <div className="space-y-4 text-sm">
+            <div className="space-y-3.5 text-sm">
               <PriceRow
-                label={`${formatCurrency(roomData.price_per_night)} x ${nights} ${nights > 1 ? "nights" : "night"}`}
+                label={`${formatCurrency(roomData.price_per_night)} x ${nights} ${nights === 1 ? "night" : "nights"}${bookingData.roomCount > 1 ? ` x ${bookingData.roomCount} rooms` : ""}`}
                 value={formatCurrency(roomTotal)}
+                labelClassName="text-sm text-muted-foreground font-medium tabular-nums"
               />
+
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground font-medium">
+                  Complimentary Breakfast
+                </span>
+                <span className="text-foreground/75 text-xs font-medium uppercase tracking-wider">
+                  Included
+                </span>
+              </div>
 
               {bookingData.selectedAddons.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-foreground">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Selected Add-ons
                   </span>
                   {bookingData.selectedAddons.map((addon) => (
                     <div
                       key={addon.slug}
-                      className="flex justify-between items-start pl-2 border-l-2 border-gray-200 dark:border-border/60 ml-1"
+                      className="flex justify-between items-start pl-3 border-l border-border dark:border-white/15 ml-1"
                     >
                       <span className="text-xs text-muted-foreground">
                         {addon.name}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {addon.isDailyPricing
                           ? formatCurrency(
                               addon.price * nights * bookingData.roomCount,
@@ -417,53 +570,51 @@ export function CheckoutSummaryCard({
               )}
 
               <PriceRow
-                label="Taxes & Fees (18%)"
+                label={`Taxes & Fees (${Math.round(TAX_RATE * 100)}%)`}
                 value={formatCurrency(taxes)}
+                labelClassName="text-sm text-muted-foreground font-medium"
               />
 
-              <Separator className="bg-gray-200 dark:bg-border/50 my-6" />
+              <Separator className="bg-border/70 dark:bg-white/[0.08] my-5" />
 
-              <div className="flex justify-between items-end">
-                <span className="text-foreground font-medium text-lg">
-                  Grand Total
-                </span>
-                <div className="text-right">
-                  <span className="text-3xl font-serif text-foreground block leading-none mb-1.5">
-                    {formatCurrency(grandTotal)}
+              <div className="flex justify-between items-center gap-4">
+                <div>
+                  <span className="block text-foreground font-medium text-lg leading-tight">
+                    Grand Total
                   </span>
-                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <span className="block text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
                     Includes all taxes
                   </span>
                 </div>
+                <span className="text-3xl font-serif text-foreground leading-none tabular-nums">
+                  {formatCurrency(grandTotal)}
+                </span>
               </div>
             </div>
           </div>
 
-          <form action={createBookingWithData}>
-            <input
-              type="hidden"
-              name="userDetailsStr"
-              value={JSON.stringify(userDetails)}
-            />
+          <form action={handleSubmit}>
             <Button
               type="submit"
-              // Applied Tier 1 rounded-md and the !duration-150 transition fix
-              className="bg-foreground text-background h-12 px-8 hover:bg-primary hover:text-primary-foreground rounded-md transition-colors !duration-150 w-full flex items-center justify-center gap-3 shadow-md hover:shadow-lg group"
+              disabled={isPending}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99] h-12 px-8 rounded-xl transition-all duration-200 w-full flex items-center justify-center gap-2.5 shadow-sm group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <HugeiconsIcon
-                icon={LockPasswordIcon}
-                size={18}
-                strokeWidth={2}
-                className="opacity-70 group-hover:opacity-100"
-              />
               <span className="font-medium tracking-wide text-sm">
-                Secure Your Stay
+                {isPending ? "Confirming Reservation..." : "Confirm Reservation"}
               </span>
+              {!isPending && (
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  size={18}
+                  strokeWidth={1.75}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5"
+                />
+              )}
             </Button>
           </form>
 
-          <p className="text-center text-[10px] uppercase tracking-widest text-muted-foreground font-medium mt-5">
-            Best price guaranteed.
+          <p className="text-center text-[11px] text-muted-foreground tracking-wide mt-4">
+            Best Rate Guaranteed · No payment charged now
           </p>
         </div>
       </div>
@@ -471,88 +622,49 @@ export function CheckoutSummaryCard({
   );
 }
 
-export const SummaryRow = ({
-  icon,
-  label,
-  value,
-}: {
-  icon: IconSvgElement;
-  label: string;
-  value: React.ReactNode;
-}) => (
-  <div className="flex justify-between items-center">
-    <div className="flex items-center gap-2.5 text-muted-foreground shrink-0">
-      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
-      <span className="text-[11px] uppercase tracking-wider font-semibold">
-        {label}
-      </span>
-    </div>
-    <div className="text-right">{value}</div>
-  </div>
-);
-
-export const PriceRow = ({
-  label,
-  value,
-  isPlus = false,
-  subtext,
-}: {
-  label: string;
-  value: string;
-  isPlus?: boolean;
-  subtext?: string;
-}) => (
-  <div className="flex justify-between items-start text-foreground">
-    <div className="flex flex-col">
-      <span className="text-sm font-medium">{label}</span>
-      {subtext && (
-        <span className="text-[10px] uppercase tracking-widest mt-1 opacity-70 text-muted-foreground">
-          {subtext}
-        </span>
-      )}
-    </div>
-    <span className="text-foreground font-medium text-sm">
-      {isPlus ? "+ " : ""} {value}
-    </span>
-  </div>
-);
-
 function TrustTiles() {
+  const items = [
+    {
+      icon: CalendarCheck2,
+      title: "Free Cancellation",
+      subtitle: "Up to 48 hrs before check-in",
+    },
+    {
+      icon: Shield01Icon,
+      title: "Secure Reservation",
+      subtitle: "Encrypted booking details",
+    },
+    {
+      icon: Wallet01Icon,
+      title: "No Payment Now",
+      subtitle: "Pay directly at the retreat",
+    },
+    {
+      icon: Lightning,
+      title: "Instant Confirmation",
+      subtitle: "Immediate booking confirmation",
+    },
+  ];
+
   return (
-    // Boosted text contrast in light mode: text-gray-500
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 mt-16 border-t border-gray-200 dark:border-border/40 text-gray-500 dark:text-muted-foreground">
-      <div className="flex flex-col items-center text-center gap-3">
-        <HugeiconsIcon icon={CalendarCheck2} size={24} strokeWidth={1.5} />
-        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
-          Free cancellation
-          <br />
-          up to 48h
-        </span>
-      </div>
-      <div className="flex flex-col items-center text-center gap-3">
-        <HugeiconsIcon icon={Shield01Icon} size={24} strokeWidth={1.5} />
-        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
-          Secure & encrypted
-          <br />
-          reservation
-        </span>
-      </div>
-      <div className="flex flex-col items-center text-center gap-3">
-        <HugeiconsIcon icon={Wallet01Icon} size={24} strokeWidth={1.5} />
-        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
-          No payment
-          <br />
-          charged now
-        </span>
-      </div>
-      <div className="flex flex-col items-center text-center gap-3">
-        <HugeiconsIcon icon={Lightning} size={24} strokeWidth={1.5} />
-        <span className="text-[11px] uppercase tracking-[0.1em] font-semibold leading-relaxed">
-          Instant
-          <br />
-          confirmation
-        </span>
-      </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-14 mt-20 border-t border-border/60 dark:border-white/[0.06]">
+      {items.map((item) => (
+        <div key={item.title} className="flex flex-col gap-2.5">
+          <HugeiconsIcon
+            icon={item.icon}
+            size={20}
+            strokeWidth={1.4}
+            color="currentColor"
+            className="text-foreground/65"
+          />
+          <h3 className="font-serif text-base font-medium text-foreground">
+            {item.title}
+          </h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {item.subtitle}
+          </p>
+        </div>
+      ))}
     </div>
   );
 }

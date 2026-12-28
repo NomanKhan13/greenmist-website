@@ -9,13 +9,13 @@ const SectionHeader = ({
 }) => {
   return (
     <section className="text-center max-w-2xl mx-auto mb-8">
-      <h2 className="text-sm font-bold uppercase tracking-widest text-primary mb-2">
+      <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-muted-foreground mb-3">
         {subHeading}
-      </h2>
-      <h1 className="text-4xl md:text-5xl font-serif text-foreground mb-4">
+      </p>
+      <h1 className="text-3xl md:text-5xl font-serif font-medium tracking-wide leading-[1.12] text-foreground mb-4">
         {heading}
       </h1>
-      <p className="text-muted-foreground">{description}</p>
+      <p className="text-muted-foreground leading-relaxed">{description}</p>
     </section>
   );
 };

@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { createPortal } from "react-dom";
 
+const emptySubscribe = () => () => {};
+
 export function BookingBar({ name, price }: { name: string; price: number }) {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const searchParams = useSearchParams();
 
   // Guard clause for hydration/SSR safety
-  if (typeof document === "undefined") return null;
-  if (!name && !price) return null;
+  if (!mounted || (!name && !price)) return null;
 
   const proceedParams = new URLSearchParams(searchParams.toString());
   proceedParams.set("showBooking", "true");

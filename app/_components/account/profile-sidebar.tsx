@@ -13,8 +13,7 @@ export default function ProfileSidebar() {
 
   return (
     <div className="flex flex-col w-full text-sidebar-foreground">
-      {/* Header using sidebar-foreground with opacity for subtlety */}
-      <h2 className="text-[11px] font-semibold text-sidebar-foreground/60 uppercase tracking-widest mb-4 px-3">
+      <h2 className="text-[11px] font-semibold text-sidebar-foreground/60 uppercase tracking-[0.18em] mb-4 px-3">
         Account Settings
       </h2>
 
@@ -26,10 +25,11 @@ export default function ProfileSidebar() {
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={isActive ? "page" : undefined}
               className={`w-full text-center md:text-left px-3 py-2.5 rounded-lg text-sm transition-colors duration-200 ${
                 isActive
-                  ? "bg-foreground/10 dark:bg-sidebar-accent text-sidebar-accent-foreground font-medium" // Active state uses exact theme accents
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground" // Hover states
+                  ? "bg-foreground/10 dark:bg-white/[0.08] text-foreground font-medium"
+                  : "text-muted-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] hover:text-foreground"
               }`}
             >
               {tab.label}

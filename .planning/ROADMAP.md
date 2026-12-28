@@ -8,7 +8,14 @@
 
 | # | Phase | Requirements | Status |
 |---|-------|--------------|--------|
-| 1 | Build Blockers & Core Data Integrity | ARCH-01..ARCH-05 | Pending |
+| 1 | Build Blockers & Core Data Integrity | ARCH-01..ARCH-05 | Complete |
+| 1.1 | Homepage UI/UX Polish *(Inserted)* | UIUX-01..UIUX-05 | Complete |
+| 1.2 | Stays Page Symmetry & Wayfinding *(Inserted)* | UIUX-06..UIUX-09 | Complete |
+| 1.3 | Property Detail Symmetry *(Inserted)* | UIUX-10..UIUX-13 | Complete |
+| 1.4 | Booking Sheet Symmetry *(Inserted)* | UIUX-14..UIUX-17 | Complete |
+| 1.5 | Checkout Page Symmetry *(Inserted)* | UIUX-18..UIUX-21 | Complete |
+| 1.6 | Confirmation & Auth Symmetry *(Inserted)* | UIUX-22..UIUX-25 | Complete |
+| 1.7 | Account & Modify Sheet Symmetry *(Inserted)* | UIUX-26..UIUX-29 | Complete |
 | 2 | Booking & Account Correctness Bugs | BUG-01..BUG-09 | Pending |
 | 3 | Security Hardening & Atomic Booking RPCs | SEC-01..SEC-08 | Pending |
 | 4 | Automated Testing & CI Verification | TEST-01..TEST-04 | Pending |

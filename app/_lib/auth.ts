@@ -16,7 +16,16 @@ export async function getUserData() {
   return userData;
 }
 
-export async function handleLogin(prevState: any, formData: FormData) {
+type AuthActionState = {
+  success: boolean;
+  error?: string;
+  message?: string;
+} | null;
+
+export async function handleLogin(
+  prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
   const email = formData.get("email")?.toString();
   const password = formData.get("password")?.toString();
 
@@ -32,7 +41,10 @@ export async function handleLogin(prevState: any, formData: FormData) {
   redirect("/account");
 }
 
-export async function handleRegister(prevState: any, formData: FormData) {
+export async function handleRegister(
+  prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
   const fullName = formData.get("fullName")?.toString();
   const email = formData.get("email")?.toString();
   const password = formData.get("password")?.toString();
@@ -72,12 +84,14 @@ export async function handleRegister(prevState: any, formData: FormData) {
   };
 }
 
-export async function handleUpdate(prevState: any, formData: FormData) {
+export async function handleUpdate(
+  prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
   const newName = formData.get("fullName")?.toString().trim();
-  const newEmail = formData.get("email")?.toString().trim();
 
-  if (!newName || !newEmail)
-    return { success: false, error: "All fields are required." };
+  if (!newName)
+    return { success: false, error: "Full name is required." };
 
   const supabase = await createClient();
 
@@ -88,43 +102,48 @@ export async function handleUpdate(prevState: any, formData: FormData) {
 
   if (authError || !user) return { success: false, error: "401 Unauthorized" };
 
-  console.log("Old email", user.email);
-  console.log("New email", newEmail);
-  if (newEmail && newEmail !== user.email) {
-    const { data, error: emailUpdateError } = await supabase.auth.updateUser({
-      email: newEmail,
-    });
-    console.log("Data is: ", data);
+  const { error: nameUpdateError } = await supabase
+    .from("profiles")
+    .update({ full_name: newName })
+    .eq("id", user.id);
 
-    console.log(emailUpdateError);
-    if (emailUpdateError)
-      return { success: false, error: "Error while updating email." };
-  } else if (newName) {
-    const { data, error: nameUpdateError } = await supabase
-      .from("profiles")
-      .update({ full_name: newName })
-      .eq("id", user.id);
-    console.log(data);
-    if (nameUpdateError)
-      return { success: false, error: "Error while updating name." };
-  }
+  if (nameUpdateError)
+    return { success: false, error: "Error while updating name." };
+
   revalidatePath("/account");
   return {
     success: true,
-    error: "",
-    message:
-      "Profile updated successfully. If you changed your email, check your inbox.",
+    message: "Profile updated successfully.",
   };
 }
 
-export async function handlePasswordChange(prevState: any, formData: FormData) {
+export async function handlePasswordChange(
+  prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
   const currentPassword = formData.get("current-password")?.toString();
   const newPassword = formData.get("new-password")?.toString();
+  const confirmNewPassword = formData.get("confirm-new-password")?.toString();
 
   if (!currentPassword?.trim() || !newPassword?.trim())
     return {
       success: false,
       error: "Both current password and new password are required.",
+    };
+
+  if (newPassword.length < 8)
+    return {
+      success: false,
+      error: "New password must be at least 8 characters long.",
+    };
+
+  if (
+    confirmNewPassword !== undefined &&
+    newPassword !== confirmNewPassword
+  )
+    return {
+      success: false,
+      error: "New password and confirm password must match.",
     };
 
   const supabase = await createClient();
@@ -148,9 +167,7 @@ export async function handlePasswordChange(prevState: any, formData: FormData) {
     return { success: false, error: passwordUpdateError.message };
   } else {
     await supabase.auth.signOut();
-    redirect(
-      "/login?message=Password updated successfully. Please log in again.",
-    );
+    redirect("/login?notice=password-updated");
   }
 }
 
